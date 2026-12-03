@@ -1,0 +1,163 @@
+/* Tailwind source. Build: .\scripts\build_css.ps1  (output: app/static/css/app.css)
+   Design tokens and component rules: docs/design-system.md */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- Design tokens (design-system.md section 2.1) ---------------------- */
+:root {
+  --color-primary: #1e293b;
+  --color-on-primary: #ffffff;
+  --color-secondary: #334155;
+  --color-on-secondary: #ffffff;
+  --color-accent: #2563eb;          /* call to action: 5.2:1 with white */
+  --color-accent-hover: #1d4ed8;
+  --color-on-accent: #ffffff;
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-muted: #e9edf1;
+  --color-muted-foreground: #475569;  /* 7.5:1 on white */
+  --color-border: #e2e8f0;
+  --color-success: #15803d;           /* Leading, Won, Sold */
+  --color-success-soft: #ecfdf3;
+  --color-warning: #b45309;           /* ending soon, Reserve Not Met */
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;            /* Outbid, errors */
+  --color-danger-soft: #fef2f2;
+  --color-info: #2563eb;
+  --color-info-soft: #eff6ff;
+  --color-ring: #2563eb;
+}
+
+/* ---- Base --------------------------------------------------------------- */
+@layer base {
+  html {
+    @apply bg-background text-foreground antialiased;
+    font-size: 16px;
+  }
+  body {
+    @apply font-sans leading-normal;
+  }
+  h1, h2, h3, h4 {
+    @apply font-heading text-primary;
+  }
+  h1 { @apply text-2xl font-semibold sm:text-3xl; }
+  h2 { @apply text-xl font-semibold; }
+  h3 { @apply text-lg font-semibold; }
+  a {
+    @apply text-accent underline-offset-2 hover:underline;
+  }
+  /* Visible keyboard focus on everything (design-system.md section 6) */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+  [x-cloak] { display: none; }
+}
+
+/* ---- Components (design-system.md section 5) ---------------------------- */
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-page px-4; }
+
+  /* Prices, bids, mileage, countdown: digits don't jump as they change */
+  .num { font-variant-numeric: tabular-nums; }
+
+  .card { @apply rounded-lg border border-border bg-card text-card-foreground shadow-sm; }
+
+  /* Buttons: at least 44px tall */
+  .btn {
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md
+           px-4 py-2 text-base font-semibold no-underline transition-colors duration-150
+           hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary   { @apply btn bg-accent text-on-accent hover:bg-accent-hover; }
+  .btn-secondary { @apply btn border border-secondary bg-card text-secondary hover:bg-muted; }
+  .btn-danger    { @apply btn bg-danger text-white hover:brightness-95; }
+  .btn-link      { @apply btn px-2 text-accent hover:underline; }
+
+  /* Form fields */
+  .field         { @apply mb-5; }
+  .label         { @apply mb-1 block font-semibold text-foreground; }
+  .label-optional { @apply font-normal text-muted-foreground; }
+  .help-text     { @apply mb-2 text-sm text-muted-foreground; }
+  .input {
+    @apply block min-h-[44px] w-full rounded-lg border border-slate-500 bg-card px-3 py-2
+           text-base text-foreground placeholder:text-slate-500
+           focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring;
+  }
+  .input-error   { @apply border-danger focus:ring-danger; }
+  .field-error   { @apply mt-1 flex items-start gap-1 text-sm font-semibold text-danger; }
+  .checkbox      { @apply mt-1 h-5 w-5 shrink-0 cursor-pointer accent-accent; }
+
+  /* Alerts (flash messages) */
+  .alert         { @apply flex items-start gap-3 rounded-lg border-l-4 p-4; }
+  .alert-success { @apply alert border-success bg-success-soft; }
+  .alert-info    { @apply alert border-info bg-info-soft; }
+  .alert-warning { @apply alert border-warning bg-warning-soft; }
+  .alert-error   { @apply alert border-danger bg-danger-soft; }
+
+  /* Status badges: always text plus color, never color alone */
+  .badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5
+           text-sm font-semibold;
+  }
+  .badge-solid-accent    { @apply badge bg-accent text-on-accent; }
+  .badge-solid-success   { @apply badge bg-success text-white; }
+  .badge-solid-warning   { @apply badge bg-warning text-white; }
+  .badge-solid-danger    { @apply badge bg-danger text-white; }
+  .badge-solid-secondary { @apply badge bg-secondary text-on-secondary; }
+  .badge-outline-info    { @apply badge border border-info bg-info-soft text-info; }
+  .badge-outline-warning { @apply badge border border-warning bg-warning-soft text-warning; }
+  .badge-muted           { @apply badge bg-muted text-muted-foreground; }
+  .badge-struck          { @apply badge bg-muted text-muted-foreground line-through; }
+
+  /* Data tables */
+  .table-wrap { @apply overflow-x-auto rounded-lg border border-border bg-card; }
+  .table      { @apply w-full border-collapse text-left text-base; }
+  .table caption { @apply px-4 py-3 text-left text-sm text-muted-foreground; }
+  .table thead th {
+    @apply sticky top-0 whitespace-nowrap bg-muted px-4 py-3 text-sm font-semibold text-secondary;
+  }
+  .table tbody td { @apply border-t border-border px-4 py-3 align-top; }
+  .table tbody tr:nth-child(even) { @apply bg-slate-50; }
+  .table .col-num { @apply num whitespace-nowrap text-right; }
+
+  /* Below 640px, a .table-stack table becomes labeled cards */
+  @media (max-width: 639px) {
+    .table-stack thead { @apply sr-only; }
+    .table-stack tbody tr { @apply block border-t border-border px-4 py-2; }
+    .table-stack tbody td { @apply flex justify-between gap-4 border-0 px-0 py-1 text-right; }
+    .table-stack tbody td::before {
+      content: attr(data-label);
+      @apply text-left font-semibold text-secondary;
+    }
+    .table-stack .col-num { @apply text-right; }
+  }
+
+  .breadcrumbs { @apply mb-4 flex flex-wrap items-center gap-1 text-sm text-muted-foreground; }
+  .empty-state { @apply px-4 py-10 text-center text-muted-foreground; }
+
+  /* Navigation */
+  .nav-link {
+    @apply flex min-h-[44px] items-center rounded-md px-3 font-semibold text-on-primary no-underline
+           hover:bg-white/10 hover:no-underline;
+  }
+  .nav-link[aria-current="page"] { @apply underline decoration-2 underline-offset-8; }
+}
+
+/* ---- Motion and print -------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header, footer, nav, .no-print { display: none !important; }
+  body { background: #fff; }
+  .table-wrap { overflow: visible; border: 0; }
+  .table thead th { position: static; }
+}

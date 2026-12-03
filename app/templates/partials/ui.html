@@ -1,0 +1,146 @@
+{#- Shared UI macros (docs/design-system.md section 5).
+    Import with:  {% import "partials/ui.html" as ui %}  -#}
+
+{#- Heroicons (outline, 24px). Decorative: hidden from screen readers. -#}
+{% set ICON_PATHS = {
+  "check-circle": "M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  "exclamation-circle": "M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z",
+  "exclamation-triangle": "M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z",
+  "information-circle": "m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z",
+  "question-mark-circle": "M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z",
+  "x-mark": "M6 18 18 6M6 6l12 12",
+  "bars-3": "M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5",
+  "chevron-right": "m8.25 4.5 7.5 7.5-7.5 7.5",
+  "clock": "M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+} %}
+
+{% macro icon(name, cls="h-5 w-5") -%}
+<svg class="{{ cls }} shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="{{ ICON_PATHS[name] }}"/></svg>
+{%- endmacro %}
+
+{#- Status badges: one style per AuctionStatus and BidStatus (design-system.md 2.2). -#}
+{% set BADGE_CLASSES = {
+  "Scheduled": "badge-outline-info",
+  "Active": "badge-solid-accent",
+  "Closed": "badge-solid-secondary",
+  "Sold": "badge-solid-success",
+  "No Qualifying Bid": "badge-outline-warning",
+  "Cancelled": "badge-struck",
+  "Leading": "badge-solid-success",
+  "Outbid": "badge-solid-danger",
+  "Won": "badge-solid-success",
+  "Reserve Not Met": "badge-outline-warning",
+  "Declined": "badge-muted",
+  "Second Chance": "badge-solid-warning",
+} %}
+
+{% macro badge(status, label=None) -%}
+<span class="{{ BADGE_CLASSES.get(status, 'badge-muted') }}">{{ label or status }}</span>
+{%- endmacro %}
+
+{#- Alerts / flash messages. Errors stay until dismissed. -#}
+{% set ALERT_ICONS = {"success": "check-circle", "info": "information-circle",
+                      "warning": "exclamation-triangle", "error": "exclamation-circle"} %}
+{% set ALERT_ICON_COLORS = {"success": "text-success", "info": "text-info",
+                            "warning": "text-warning", "error": "text-danger"} %}
+{#- Full class names written out so Tailwind keeps them in the build. -#}
+{% set ALERT_CLASSES = {"success": "alert-success", "info": "alert-info",
+                        "warning": "alert-warning", "error": "alert-error"} %}
+
+{% macro alert(category, message, dismissible=True) -%}
+{% set category = category if category in ALERT_ICONS else "info" %}
+<div class="{{ ALERT_CLASSES[category] }}" {% if category == "error" %}role="alert"{% else %}role="status"{% endif %}>
+  <span class="{{ ALERT_ICON_COLORS[category] }}">{{ icon(ALERT_ICONS[category], "h-6 w-6") }}</span>
+  <p class="flex-1">{{ message }}</p>
+  {% if dismissible %}
+  <button type="button" class="-m-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-white/60" data-dismiss-alert aria-label="Dismiss message">{{ icon("x-mark") }}</button>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{#- Form fields: visible label, helper text, error under the field. -#}
+{% macro field(name, label, value="", type="text", error=None, help=None, required=False, optional=False, attrs={}) -%}
+{% set describedby = [] %}
+{% if help %}{% set _ = describedby.append(name ~ "-help") %}{% endif %}
+{% if error %}{% set _ = describedby.append(name ~ "-error") %}{% endif %}
+<div class="field">
+  <label class="label" for="{{ name }}">{{ label }}{% if optional %} <span class="label-optional">(optional)</span>{% endif %}</label>
+  {% if help %}<p class="help-text" id="{{ name }}-help">{{ help }}</p>{% endif %}
+  <input class="input{% if error %} input-error{% endif %}" type="{{ type }}" id="{{ name }}" name="{{ name }}"
+         value="{{ value if value is not none else '' }}"
+         {% if required %}required{% endif %}
+         {% if error %}aria-invalid="true"{% endif %}
+         {% if describedby %}aria-describedby="{{ describedby | join(' ') }}"{% endif %}
+         {% for key, val in attrs.items() %} {{ key }}="{{ val }}"{% endfor %}>
+  {% if error %}<p class="field-error" id="{{ name }}-error">{{ icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro select_field(name, label, options, selected=None, error=None, help=None, required=False, placeholder="Choose…") -%}
+{#- options: list of (value, text) -#}
+<div class="field">
+  <label class="label" for="{{ name }}">{{ label }}</label>
+  {% if help %}<p class="help-text" id="{{ name }}-help">{{ help }}</p>{% endif %}
+  <select class="input{% if error %} input-error{% endif %}" id="{{ name }}" name="{{ name }}"
+          {% if required %}required{% endif %} {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+    {% for value, text in options %}
+    <option value="{{ value }}" {% if value|string == selected|string %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% if error %}<p class="field-error" id="{{ name }}-error">{{ icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro checkbox(name, label, checked=False, error=None, value="1") -%}
+<div class="field">
+  <label class="flex cursor-pointer items-start gap-3" for="{{ name }}">
+    <input class="checkbox" type="checkbox" id="{{ name }}" name="{{ name }}" value="{{ value }}"
+           {% if checked %}checked{% endif %} {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    <span>{{ label }}</span>
+  </label>
+  {% if error %}<p class="field-error" id="{{ name }}-error">{{ icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro %}
+
+{#- Error summary at the top of a form; links jump to each field. -#}
+{% macro error_summary(errors, labels={}) -%}
+{% if errors %}
+<div class="alert-error mb-6" role="alert" tabindex="-1" id="error-summary">
+  <span class="text-danger">{{ icon("exclamation-circle", "h-6 w-6") }}</span>
+  <div>
+    <p class="font-semibold">Please fix {{ "this problem" if errors|length == 1 else "these " ~ errors|length ~ " problems" }}:</p>
+    <ul class="mt-1 list-disc pl-5">
+      {% for name, message in errors.items() %}
+      <li><a href="#{{ name }}">{{ message }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{#- Breadcrumbs: items is a list of (label, url); the last one is the current page. -#}
+{% macro breadcrumbs(items) -%}
+<nav aria-label="Breadcrumb">
+  <ol class="breadcrumbs">
+    {% for label, url in items %}
+    <li class="flex items-center gap-1">
+      {% if loop.last %}<span aria-current="page" class="text-foreground">{{ label }}</span>
+      {% else %}{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span>{{ label }}</span>{% endif %}{{ icon("chevron-right", "h-4 w-4") }}{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{%- endmacro %}
+
+{% macro empty_state(message, action_label=None, action_url=None) -%}
+<div class="empty-state">
+  <p>{{ message }}</p>
+  {% if action_label %}<p class="mt-3"><a class="btn-secondary" href="{{ action_url }}">{{ action_label }}</a></p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro help_link(url, topic) -%}
+<a href="{{ url }}" class="inline-flex items-center gap-1 text-sm">{{ icon("question-mark-circle", "h-4 w-4") }}<span>Help: {{ topic }}</span></a>
+{%- endmacro %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Style guide{% endblock %}
+
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Home", "/"), ("Developer", None), ("Style guide", None)]) }}{% endblock %}
+
+{% block content %}
+<h1>Style guide</h1>
+<p class="mt-2 max-w-prose text-muted-foreground">Every shared component from docs/design-system.md. This page exists only in development.</p>
+
+<section class="mt-8" aria-labelledby="sg-colors">
+  <h2 id="sg-colors">Colors</h2>
+  <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {% for name, cls in [("Primary", "bg-primary"), ("Secondary", "bg-secondary"), ("Accent / CTA", "bg-accent"),
+                         ("Success", "bg-success"), ("Warning", "bg-warning"), ("Danger", "bg-danger"),
+                         ("Muted", "bg-muted"), ("Background", "bg-background")] %}
+    <li class="card overflow-hidden"><div class="{{ cls }} h-12 border-b border-border"></div><p class="px-3 py-2 text-sm font-semibold">{{ name }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="mt-8" aria-labelledby="sg-type">
+  <h2 id="sg-type">Typography</h2>
+  <div class="card mt-3 space-y-2 p-4">
+    <p class="font-heading text-3xl font-semibold text-primary">Lexend heading 30px</p>
+    <p class="font-heading text-xl font-semibold text-primary">Section heading 20px</p>
+    <p>Source Sans 3 body text at 16px with a line height of 1.5. Prices use tabular digits:</p>
+    <p class="num text-2xl font-semibold">{{ 12500 | money }} · {{ 9999.5 | money }} · {{ 48200 | number }} mi</p>
+    <p class="text-sm text-muted-foreground">Helper text, 14px. Time: {{ rows[0].closes | et }} · with seconds: {{ rows[0].closes | et(seconds=True) }}</p>
+  </div>
+</section>
+
+<section class="mt-8" aria-labelledby="sg-buttons">
+  <h2 id="sg-buttons">Buttons</h2>
+  <div class="mt-3 flex flex-wrap gap-2">
+    <button class="btn-primary" type="button">Place bid</button>
+    <button class="btn-secondary" type="button">Clear filters</button>
+    <button class="btn-danger" type="button">Cancel auction</button>
+    <button class="btn-primary" type="button" disabled>Placing bid…</button>
+    <a class="btn-link" href="#">Back to auctions</a>
+  </div>
+</section>
+
+<section class="mt-8" aria-labelledby="sg-badges">
+  <h2 id="sg-badges">Status badges</h2>
+  <p class="mt-2 text-sm text-muted-foreground">Auction status</p>
+  <div class="mt-1 flex flex-wrap gap-2">
+    {% for s in ["Scheduled", "Active", "Closed", "Sold", "No Qualifying Bid", "Cancelled"] %}{{ ui.badge(s) }}{% endfor %}
+  </div>
+  <p class="mt-3 text-sm text-muted-foreground">Bid status</p>
+  <div class="mt-1 flex flex-wrap gap-2">
+    {{ ui.badge("Leading", "You're the high bidder") }}{{ ui.badge("Outbid", "You've been outbid") }}
+    {% for s in ["Won", "Reserve Not Met", "Declined", "Second Chance"] %}{{ ui.badge(s) }}{% endfor %}
+  </div>
+</section>
+
+<section class="mt-8" aria-labelledby="sg-forms">
+  <h2 id="sg-forms">Form fields</h2>
+  <form class="card mt-3 max-w-xl p-4 sm:p-6" onsubmit="return false" novalidate>
+    {{ ui.error_summary({"EmailAddress": "Enter an email address like name@example.com."}) }}
+    {{ ui.field("FirstName", "First name", "Casey", required=True) }}
+    {{ ui.field("EmailAddress", "Email address", "casey@", type="email", required=True,
+                error="Enter an email address like name@example.com.") }}
+    {{ ui.field("BidAmount", "Your bid", "12600.00", help="Minimum next bid: $12,600.00",
+                attrs={"inputmode": "decimal"}) }}
+    {{ ui.field("ExteriorColor", "Exterior color", optional=True) }}
+    {{ ui.select_field("ConditionGrade", "Condition grade", [("Excellent", "Excellent"), ("Good", "Good"), ("Fair", "Fair"), ("Poor", "Poor")], selected="Good") }}
+    {{ ui.checkbox("AcceptTerms", "I accept the bidder terms", error="You must accept the bidder terms to register.") }}
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn-primary" type="submit">Save</button>
+      {{ ui.help_link("#", "minimum bids") }}
+    </div>
+  </form>
+</section>
+
+<section class="mt-8" aria-labelledby="sg-table">
+  <h2 id="sg-table">Data table (stacks into cards below 640px)</h2>
+  <div class="table-wrap mt-3">
+    <table class="table table-stack">
+      <caption>Completed auctions · sample data</caption>
+      <thead><tr><th scope="col">Auction</th><th scope="col">Vehicle</th><th scope="col">Status</th>
+        <th scope="col" class="col-num">Starting</th><th scope="col" class="col-num">High bid</th><th scope="col">Closes</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td data-label="Auction">#{{ r.id }}</td>
+          <td data-label="Vehicle">{{ r.vehicle }}</td>
+          <td data-label="Status">{{ ui.badge(r.status) }}</td>
+          <td data-label="Starting" class="col-num">{{ r.start | money }}</td>
+          <td data-label="High bid" class="col-num">{{ r.high | money }}</td>
+          <td data-label="Closes">{{ r.closes | et }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-wrap mt-4"><table class="table"><tbody><tr><td>{{ ui.empty_state("No auctions match these filters.", "Clear filters", "#") }}</td></tr></tbody></table></div>
+</section>
+
+<section class="mt-8" aria-labelledby="sg-card">
+  <h2 id="sg-card">Auction card</h2>
+  <ul class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <li class="card overflow-hidden">
+      <a href="#" class="block text-foreground no-underline hover:no-underline">
+        <img src="{{ url_for('static', filename='img/placeholder-car.svg') }}" alt="2019 Honda Accord EX, photo not available yet" class="aspect-video w-full object-cover" width="320" height="180">
+        <div class="p-4">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-lg">2019 Honda Accord EX</h3>{{ ui.badge("Active") }}
+          </div>
+          <p class="text-sm text-muted-foreground"><span class="num">{{ 48200 | number }}</span> mi · Good condition</p>
+          <p class="mt-3 text-sm text-muted-foreground">Current bid</p>
+          <p class="num font-heading text-2xl font-semibold text-primary">{{ 15200 | money }}</p>
+          <p class="mt-2 flex items-center gap-1 text-sm text-warning">{{ ui.icon("clock", "h-4 w-4") }}<span class="num">Ends in 0d 00:42:10</span></p>
+        </div>
+      </a>
+    </li>
+  </ul>
+</section>
+{% endblock %}

@@ -28,14 +28,20 @@ def create_app(config_overrides=None):
 
     _configure_logging(app)
 
-    from app import cli, db
+    from app import cli, db, templating
 
     db.init_app(app)
     cli.init_app(app)
+    templating.init_app(app)
 
     from app.blueprints.public import bp as public_bp
 
     app.register_blueprint(public_bp)
+
+    if app.debug or app.testing:
+        from app.blueprints.dev import bp as dev_bp
+
+        app.register_blueprint(dev_bp)  # style guide, never on Railway
 
     return app
 

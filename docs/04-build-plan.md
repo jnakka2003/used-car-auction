@@ -37,7 +37,8 @@ The build follows the data model and business rules in docs/02 exactly. The one 
 | D-3 | The GitHub repo is **public**. | Section 1.7 says "private". Record this as a change: the repo is public so the professor can view it, and no secrets are committed. |
 | D-4 | Kiosk registration: the showroom kiosk opens **`/register?channel=kiosk`**, which saves `RegistrationChannel = 'Kiosk'`. Every other registration saves `'Online'`. | — |
 | D-5 | Customers and employees log in on **separate pages** (`/login` and `/staff/login`), because they live in two separate tables (D1 and D5). | — |
-| D-7 | **No local MySQL.** Development uses the Railway MySQL server through its public proxy: `DATABASE_URL` in `.env` is Railway's `MYSQL_PUBLIC_URL` (database `railway`). pytest uses a separate database on the same server, `used_car_auction_test` (`TEST_DATABASE_URL`). The test fixtures create it if it's missing, and refuse to run unless its name ends in `_test` and differs from the development database. (Decided by Joel, Dec 2, 2026, at build step 2.) | Tests take about a minute because every query crosses the internet. Production must not share the development database, or a local re-seed would wipe live data (see step 5). |
+| D-7 | **No local MySQL.** Development uses the Railway MySQL server through its public proxy: `DATABASE_URL` in `.env` is Railway's `MYSQL_PUBLIC_URL` (database `railway`). pytest uses a separate database on the same server, `used_car_auction_test` (`TEST_DATABASE_URL`). The test fixtures create it if it's missing, and refuse to run unless its name ends in `_test` and differs from the development database. (Decided by Joel, Dec 2, 2026, at build step 2.) | Tests take about a minute because every query crosses the internet. Production must not share the development database, or a local re-seed would wipe live data (see D-8). |
+| D-8 | **Production gets its own database on the same Railway MySQL server**, named `used_car_auction`. Development keeps `railway`, and tests keep `used_car_auction_test`. The web service's `DATABASE_URL` is built from Railway's reference variables with `/used_car_auction` at the end (section 13.2). (Decided by Joel, Dec 2, 2026.) | The three databases share one server, so a server outage affects all three. Local re-seeds and test runs never touch live data. |
 | D-6 | Demo passwords are **not** in the repo. `seed.sql` stores an unusable placeholder hash. The command `flask set-demo-passwords` hashes the `DEMO_PASSWORD` environment variable into the demo accounts. | The live-site password is given to the professor in the report and submission, not in the public repo. |
 
 ---
@@ -1048,7 +1049,7 @@ Two things drive the order:
 | 2 | `db/schema.sql`, `db/seed.sql`, `db.py` (UTC session, transactions, BIT→bool), `flask init-db --seed`, `set-demo-passwords`, `scripts/reset_db.ps1`, CHECK-constraint tests (T-34) | Schema loads in local MySQL; T-34 passes | — | `Add MySQL schema, seed data and database helpers` |
 | 3 | Tailwind standalone build, tokens, `base.html`, partial macros, error pages, placeholder SVG | Base page matches design-system.md at 375px and desktop | — | `Add Tailwind build, design tokens and base layout` |
 | 4 | Customer register (including kiosk) and login, staff login, logout, `role_required`, 403 | T-35 to T-38 pass | — | `Add customer registration, logins and role-based access` |
-| **5** | **First Railway deploy** (section 13.2): create the GitHub repo and push (section 12), `railway.json`, MySQL service, variables, `flask init-db --seed` and `set-demo-passwords` against the live database, generate the domain | — | `/healthz` returns 200 over HTTPS; register a test customer; log in as each demo role; a wrong role gets the 403 page; times show in ET | `Add Railway deployment config` |
+| **5** | **First Railway deploy** (section 13.2): create the GitHub repo and push (section 12), `railway.json`, variables, an `init-db --create` option, then `flask init-db --create --seed` and `set-demo-passwords` against the new production database `used_car_auction` (D-8), generate the domain | — | `/healthz` returns 200 over HTTPS; register a test customer; log in as each demo role; a wrong role gets the 403 page; times show in ET | `Add Railway deployment config` |
 | 6 | Vehicles CRUD (2.0) and manager eligibility (UR-11) | T-39 passes | Add a vehicle as staff, approve it as manager | `Add vehicle inventory and auction eligibility approval` |
 | 7 | Listing create/edit/cancel (3.1, 3.2), search (3.3), detail (3.4) | T-30 to T-33 pass | Create a listing; search and open it on a phone | `Add auction listings, search and detail page` |
 | 8 | Bidding service and bid form (4.1–4.3), activate-on-bid, rejection logging | T-01 to T-14 pass | Place an accepted bid and a rejected one (R5) on the live site; `BID_REJECTED` shows in the Railway logs | `Add bid processing with row locking and rules R1-R5` |
@@ -1185,7 +1186,7 @@ gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunic
    }
    ```
 4. **Variables on the web service:**
-   - `DATABASE_URL=${{MySQL.MYSQL_URL}}`
+   - `DATABASE_URL=mysql://${{MySQL.MYSQLUSER}}:${{MySQL.MYSQLPASSWORD}}@${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/used_car_auction`. This is the production database (D-8): the same server, but **not** the `railway` database that development uses.
    - `SECRET_KEY` (a random 64-character value)
    - `SCHEDULER_ENABLED=1`
    - `EMAIL_BACKEND=resend`
@@ -1195,12 +1196,12 @@ gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunic
    - `DEMO_PASSWORD`
    - `APP_TZ=America/New_York`
    - `DEALERSHIP_PHONE`
-5. **Load the database once**, from the Windows PC. Copy `MYSQL_PUBLIC_URL` from the MySQL service's Variables tab. The internal `MYSQL_URL` can't be reached from outside Railway. Then, in a terminal where the venv is active:
+5. **Create and load the production database once**, from the Windows PC. Copy `MYSQL_PUBLIC_URL` from the MySQL service's Variables tab, and **change the database name at the end from `/railway` to `/used_car_auction`**. The internal `MYSQL_URL` can't be reached from outside Railway. Step 5 adds a `--create` option to `init-db` that runs `CREATE DATABASE IF NOT EXISTS` first. Then, in a terminal where the venv is active:
    ```powershell
-   $env:DATABASE_URL = "<paste MYSQL_PUBLIC_URL here>"
+   $env:DATABASE_URL = "<MYSQL_PUBLIC_URL with /used_car_auction at the end>"
    ```
    ```powershell
-   flask --app wsgi init-db --seed
+   flask --app wsgi init-db --create --seed
    ```
    ```powershell
    $env:DEMO_PASSWORD = "<the live demo password>"; flask --app wsgi set-demo-passwords
