@@ -24,7 +24,7 @@ The build follows the data model and business rules in docs/02 exactly. The one 
 | Email | Resend, with a console fallback for local development |
 | Time | Stored in UTC, displayed in America/New_York (shown as "ET") |
 | Security | Session login, hashed passwords. Roles: Customer, Sales Staff, Sales Manager, Administrator. |
-| Local development | Windows PC with local MySQL 8 (installer or Docker), matching production |
+| Local development | Windows PC running the Flask dev server. The database is the Railway MySQL server, not a local MySQL (changed by D-7). |
 | Repo | GitHub, with a clear README, `.gitignore` and `.env.example`, and no secrets or passwords committed |
 | History | A commit after every build step with a clear message |
 
@@ -37,6 +37,7 @@ The build follows the data model and business rules in docs/02 exactly. The one 
 | D-3 | The GitHub repo is **public**. | Section 1.7 says "private". Record this as a change: the repo is public so the professor can view it, and no secrets are committed. |
 | D-4 | Kiosk registration: the showroom kiosk opens **`/register?channel=kiosk`**, which saves `RegistrationChannel = 'Kiosk'`. Every other registration saves `'Online'`. | — |
 | D-5 | Customers and employees log in on **separate pages** (`/login` and `/staff/login`), because they live in two separate tables (D1 and D5). | — |
+| D-7 | **No local MySQL.** Development uses the Railway MySQL server through its public proxy: `DATABASE_URL` in `.env` is Railway's `MYSQL_PUBLIC_URL` (database `railway`). pytest uses a separate database on the same server, `used_car_auction_test` (`TEST_DATABASE_URL`). The test fixtures create it if it's missing, and refuse to run unless its name ends in `_test` and differs from the development database. (Decided by Joel, Dec 2, 2026, at build step 2.) | Tests take about a minute because every query crosses the internet. Production must not share the development database, or a local re-seed would wipe live data (see step 5). |
 | D-6 | Demo passwords are **not** in the repo. `seed.sql` stores an unusable placeholder hash. The command `flask set-demo-passwords` hashes the `DEMO_PASSWORD` environment variable into the demo accounts. | The live-site password is given to the professor in the report and submission, not in the public repo. |
 
 ---
@@ -1148,10 +1149,11 @@ py -3.12 -m venv .venv
 ```powershell
 pip install -r requirements.txt
 ```
-MySQL 8, either the MySQL Installer or Docker:
-```powershell
-docker run --name auction-mysql -e MYSQL_ROOT_PASSWORD=change-me -e MYSQL_DATABASE=used_car_auction -p 3306:3306 -d mysql:8.0
-```
+There's no local MySQL (D-7). Copy `.env.example` to `.env`, then set:
+- `DATABASE_URL` to the Railway MySQL service's `MYSQL_PUBLIC_URL`
+- `TEST_DATABASE_URL` to the same URL with the database name changed to `used_car_auction_test`
+- `DEMO_PASSWORD` to a password of your own
+
 ```powershell
 copy .env.example .env
 ```
@@ -1165,7 +1167,7 @@ copy .env.example .env
 flask --app wsgi run --debug
 ```
 
-gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunicorn only on Railway. The database, SQL and time zone handling are the same in both places.
+gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunicorn only on Railway. Both use the same MySQL server (D-7), so the SQL and time zone handling are the same in both places.
 
 ### 13.2 Railway
 

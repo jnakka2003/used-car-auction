@@ -1,0 +1,84 @@
+"""Flask CLI commands (docs/04 sections 10 and 13).
+
+    flask --app wsgi init-db [--seed] [--yes]
+    flask --app wsgi set-demo-passwords
+"""
+
+import os
+
+import click
+from flask import current_app
+from flask.cli import with_appcontext
+from werkzeug.security import generate_password_hash
+
+from app import db
+
+DEMO_EMAIL_DOMAIN = "@demo.test"
+
+
+def _database_label():
+    settings = current_app.config["DATABASE"] or {}
+    return f"{settings.get('database')} on {settings.get('host')}"
+
+
+@click.command("init-db")
+@click.option("--seed", is_flag=True, help="Also load the demo data from db/seed.sql.")
+@click.option("--yes", is_flag=True, help="Don't ask for confirmation.")
+@with_appcontext
+def init_db_command(seed, yes):
+    """Drop and recreate every table from db/schema.sql."""
+    label = _database_label()
+    if not yes:
+        click.confirm(
+            f"This DELETES every table and row in {label}. Continue?", abort=True
+        )
+    conn = db.connect(current_app.config["DATABASE"])
+    try:
+        count = db.run_sql_file(conn, "schema.sql")
+        click.echo(f"Schema loaded into {label} ({count} statements).")
+        if seed:
+            count = db.run_sql_file(conn, "seed.sql")
+            click.echo(f"Demo data loaded ({count} statements).")
+            click.echo("Next: flask --app wsgi set-demo-passwords")
+    finally:
+        conn.close()
+
+
+@click.command("set-demo-passwords")
+@with_appcontext
+def set_demo_passwords_command():
+    """Hash DEMO_PASSWORD into every @demo.test account (decision D-6).
+
+    The password itself never goes into the repo: it comes from the
+    environment (.env locally, Railway variables in production).
+    """
+    password = os.environ.get("DEMO_PASSWORD", "")
+    if len(password) < 10 or password == "choose-a-demo-password":
+        raise click.ClickException(
+            "Set DEMO_PASSWORD in .env to your own password, "
+            "at least 10 characters (the same rule as registration)."
+        )
+    password_hash = generate_password_hash(password)
+    pattern = "%" + DEMO_EMAIL_DOMAIN
+    conn = db.connect(current_app.config["DATABASE"])
+    try:
+        with conn.cursor() as cursor:
+            customers = cursor.execute(
+                "UPDATE CUSTOMER SET PasswordHash = %s WHERE EmailAddress LIKE %s",
+                (password_hash, pattern),
+            )
+            employees = cursor.execute(
+                "UPDATE EMPLOYEE SET PasswordHash = %s WHERE WorkEmail LIKE %s",
+                (password_hash, pattern),
+            )
+    finally:
+        conn.close()
+    click.echo(
+        f"Demo password set on {customers} customer and {employees} employee "
+        f"accounts in {_database_label()}."
+    )
+
+
+def init_app(app):
+    app.cli.add_command(init_db_command)
+    app.cli.add_command(set_demo_passwords_command)

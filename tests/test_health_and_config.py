@@ -1,12 +1,25 @@
 import pytest
 
+from app import create_app
 from app.config import parse_database_url
 
 
-def test_healthz_returns_ok(client):
+def test_healthz_checks_the_database(client):
     response = client.get("/healthz")
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok"}
+    assert response.get_json() == {"status": "ok", "database": "ok"}
+
+
+def test_healthz_reports_unreachable_database():
+    app = create_app({
+        "TESTING": True,
+        "SECRET_KEY": "test-secret",
+        "DATABASE": {"host": "127.0.0.1", "port": 1, "user": "x",
+                     "password": "x", "database": "none_test"},
+    })
+    response = app.test_client().get("/healthz")
+    assert response.status_code == 503
+    assert response.get_json()["database"] == "unreachable"
 
 
 def test_parse_database_url():

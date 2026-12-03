@@ -28,6 +28,11 @@ def create_app(config_overrides=None):
 
     _configure_logging(app)
 
+    from app import cli, db
+
+    db.init_app(app)
+    cli.init_app(app)
+
     from app.blueprints.public import bp as public_bp
 
     app.register_blueprint(public_bp)
