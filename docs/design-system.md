@@ -10,7 +10,7 @@ What carried over unchanged from the first version, because they are project rul
 - A **visible focus ring** on every interactive element, appearing instantly.
 - Buttons and other touch targets **at least 44px**.
 - **Color is never the only signal**: every status badge carries its status as text.
-- The **meaning of the status colors**: green = Leading, Won, Sold; amber = ending soon, Reserve Not Met; red = Outbid, errors.
+- The **meaning of the status colors**: green = Leading, Won, Sold; amber = ending soon (under 1 hour), Reserve Not Met; red = Outbid, errors. Since Dec 2, 2026, red also marks a countdown **under 5 minutes** (Joel's decision).
 
 ## 1. Style: Vantage, restrained
 
@@ -20,7 +20,7 @@ What carried over unchanged from the first version, because they are project rul
 | Scope | Applied as an *app screen* system: the theme lends its palette, faces, radius and surfaces, never its layout. The theme's point-cloud hero is not used: it is composition (which a restyle keeps), and the theme itself forbids it behind text or forms |
 | Why it fits | The app is mostly figures: prices, bids, mileage, time left, counts. Vantage's voice is "measured and exact": figures in tabular numerals with their unit a step smaller, and a single signal color for what is live. A dark, quiet ground also keeps long staff sessions with tables easy on the eyes |
 | What lime means | Lime marks only the **primary action** (Place bid, Browse live auctions, Save), **keyboard focus**, and **live** auctions (the Active badge, the "open for bidding" status). It is never a heading color and never a fill larger than a pill |
-| Motion | State only, never decoration: 120ms color and border transitions, a 1px press on buttons. `prefers-reduced-motion` turns transitions off. No reveals, no scroll animation |
+| Motion | State only: 120ms color and border transitions and a 1px press on buttons. Four planned moments are listed in docs/04 section 7.5: the price flash on a new high bid, the outbid state change, the countdown colors, and one homepage hero entrance (step 7a). Only `transform` and `opacity` animate. Under `prefers-reduced-motion` each change appears at once, with colors and text still changing. No scroll animation, and nothing is hidden until a script runs |
 | Mode | Dark on screen. **Printed pages switch to a light palette** automatically (tokens.css `@media print`), so reports and closing summaries print on white |
 
 ## 2. Color
@@ -42,7 +42,7 @@ All colors are OKLCH tokens in `app/static/src/tokens.css`. No color is written 
 | `--color-accent-ink` | 19% 0.04 126 | `#0f1703` | Text on lime |
 | `--color-success` | 76% 0.13 150 | `#6fc884` | **Green:** Leading, Won, Sold, success alerts |
 | `--color-warning` | 80% 0.13 75 | `#eeb154` | **Amber:** ending in under an hour, Reserve Not Met, No Qualifying Bid, Second Chance, warnings |
-| `--color-error` | 72% 0.15 27 | `#f47c70` | **Red:** Outbid, errors, destructive actions |
+| `--color-error` | 72% 0.15 27 | `#f47c70` | **Red:** Outbid, errors, destructive actions, countdown under 5 minutes |
 | `--color-info` | 80% 0.07 235 | `#92c6e5` | **Steel blue:** Scheduled, info alerts |
 | `--color-on-status` | 17% 0.014 235 | `#091015` | Text on a solid green, amber or red badge |
 | `--color-*-soft` | 10% of the status color over paper-2 | | Alert backgrounds |
@@ -114,8 +114,8 @@ The theme's own hairline (`--color-rule-2`, 1.7 : 1) is too faint to outline a f
 | **Cards** | Paper-2 with a 1px rule edge, 4px radius, no shadow. A linked card's only hover signal is its edge brightening. Never a card inside a card |
 | **Facts row** (`.meta-row`) | Short facts such as mileage, condition and color, divided by hairlines, never by middle dots. The divider before the first item of each line is hidden |
 | **Data tables** | Horizontal rules only, no outer box or fill, no zebra stripes. Sentence-case heads at 14px in muted that never wrap; numbers right-aligned in tabular figures; dates on one line. Below 640px, a `.table-stack` table becomes labeled rows |
-| **Bid panel** (built in step 8) | Current high bid as a statement figure, minimum next bid, countdown, the viewer's standing badge, the amount input (`inputmode="decimal"`) and the lime *Place bid* button. Sticks to the bottom of the screen on phones |
-| **Countdown** | Tabular figures, `2d 4h` / `3h 12m` / `42m 05s`; turns amber under one hour. It runs on the server clock, so a wrong device clock can't change it |
+| **Bid panel** (built in steps 8 and 11) | Current high bid as a statement figure, minimum next bid, countdown, the viewer's standing badge, the amount input (`inputmode="decimal"`) and the lime *Place bid* button. Sticks to the bottom of the screen on phones. On a new high bid the figure flashes once (a lime tint fading out). When the viewer is outbid, the badge turns red, the panel edge turns red, the field refills with the new minimum, and one status message is announced |
+| **Countdown** | Tabular figures, `2d 4h` / `3h 12m` / `42m 05s`. Steel above one hour, **amber under one hour, red under five minutes**, then "Bidding closed". It runs on the server clock, so a wrong device clock can't change it. The time is always text, so color is never the only signal |
 | **Photos** | 16:9 with the space reserved, 4px radius. When `PhotoURL` is empty, a placeholder drawn in the theme's colors with alt text "photo not available yet" |
 | **Icons** | Heroicons (outline, 24px) as inline SVG, `aria-hidden`. No emoji |
 
@@ -132,7 +132,8 @@ Checked on every screen before it is called done:
 - [ ] `lang`, a page title in its own words and a meta description; heading levels step one at a time.
 - [ ] Images have `width`, `height` and alt text; decorative icons are `aria-hidden`.
 - [ ] `prefers-reduced-motion` turns off transitions.
-- [ ] Hallmark lint (`sloplint`, section 8) reports 0 FAIL and 0 REFLEX, with any WARN answered or dismissed in the stylesheet stamp.
+- [ ] Checked against ui-ux-pro-max's UX guidelines for the screen's concerns; High-severity findings fixed.
+- [ ] Hallmark lint (`python scripts/lint_ui.py <routes>`, section 8) reports 0 FAIL and 0 REFLEX, with any WARN answered or dismissed in the stylesheet stamp.
 
 ## 7. How the design meets the Milestone 3 rubric
 

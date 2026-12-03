@@ -816,9 +816,22 @@ The system never makes an offer by itself. It acts only on the manager's POST. T
 
 - On the detail page, `fetch('/api/auctions/<id>/status')` runs every 5 seconds. It pauses while the tab is hidden, and runs right away when the tab becomes visible again.
 - The response includes `server_now_utc`. The script keeps `offset = server_now − Date.now()`, so the countdown uses the server's clock.
-- The countdown ticks every second. Under 1 hour it switches to the warning color. At 0 it shows "Bidding closed" and disables the bid button. The next poll shows the final status.
-- When `current_high_bid` changes, the script updates the high bid, the minimum next bid and the standing badge, and updates one `role="status"` line. Under reduced motion, the highlight is skipped.
+- The countdown ticks every second. It turns **amber under 1 hour** and **red under 5 minutes**. At 0 it shows "Bidding closed" and disables the bid button. The next poll shows the final status.
+- When `current_high_bid` changes, the script updates the high bid, the minimum next bid and the standing badge, plays the motion in section 7.5, and updates one `role="status"` line.
 - Without JavaScript, the page still works: values are rendered by the server, and the bid form posts normally.
+
+### 7.5 Motion (added Dec 2, 2026)
+
+Motion only shows a change of state, and every piece of it follows `prefers-reduced-motion`: under reduced motion the new state appears at once, with no animation. Colors and text still change, because they carry the meaning. Only `transform` and `opacity` are animated (Hallmark gate 10a). Nothing is hidden until a script runs: every element is visible by default (gate 62).
+
+| Moment | What the user sees | How | Reduced motion | Built in |
+|---|---|---|---|---|
+| **New high bid** (yours after an accepted bid, or anyone's arriving by poll) | The current-bid figure flashes once: a lime tint fades out behind it over about 700ms | An overlay on the figure animates `opacity` 1 → 0 once (`@keyframes price-flash`). The figure itself changes instantly | The new figure appears with no flash | Step 8 (after your own accepted bid, from the server's response), step 11 (other bidders' bids, from the poll) |
+| **You've been outbid** | The standing badge changes from green "You're the high bidder" to red "You've been outbid". The bid panel's edge turns red, the amount field refills with the new minimum, and the screen reader hears "You've been outbid. New high bid $X." | The badge swaps instantly, then settles in once (`opacity` 0.4 → 1 and `scale` 0.96 → 1, 220ms). The edge color changes with no animation. One `role="status"` message | The badge and edge change at once; the message is still announced | Step 8 (server-rendered states), step 11 (live change by poll) |
+| **Countdown** | Steel above 1 hour, **amber under 1 hour**, **red under 5 minutes**, "Bidding closed" at 0 | Color class changes as it ticks; the time is always shown as text, so color is never the only signal | The same (no motion involved) | Step 8 (server-rendered colour), step 11 (live ticking) |
+| **Homepage hero entrance** (step 7a) | On page load, the hero's car photograph and headline rise into place once | One reveal: `opacity` 0 → 1 and `translateY` 12px → 0, about 420ms, ease-out. A CSS animation that runs without JavaScript, so nothing waits on a script | The hero shows in its final state at once | Step 7a |
+
+Red under 5 minutes adds one meaning to red. It now means Outbid, errors, *and* "about to close". docs/design-system.md section 2 records this.
 
 ---
 
@@ -1052,10 +1065,11 @@ Two things drive the order:
 | **5** | **First Railway deploy** (section 13.2): create the GitHub repo and push (section 12), `railway.json`, variables, an `init-db --create` option, then `flask init-db --create --seed` and `set-demo-passwords` against the new production database `used_car_auction` (D-8), generate the domain | — | `/healthz` returns 200 over HTTPS; register a test customer; log in as each demo role; a wrong role gets the 403 page; times show in ET | `Add Railway deployment config` |
 | 6 | Vehicles CRUD (2.0) and manager eligibility (UR-11) | T-39 passes | Add a vehicle as staff, approve it as manager | `Add vehicle inventory and auction eligibility approval` |
 | 7 | Listing create/edit/cancel (3.1, 3.2), search (3.3), detail (3.4) | T-30 to T-33 pass | Create a listing; search and open it on a phone | `Add auction listings, search and detail page` |
-| 8 | Bidding service and bid form (4.1–4.3), activate-on-bid, rejection logging | T-01 to T-14 pass | Place an accepted bid and a rejected one (R5) on the live site; `BID_REJECTED` shows in the Railway logs | `Add bid processing with row locking and rules R1-R5` |
+| 7a | **Homepage hero with real car photographs and one entrance animation** (section 7.5). Run as a Hallmark full redesign of `/` only, with its hero stage and hero review. The rest of the app keeps the Vantage restyle. Photos per Q-11 | Hero lint stage passes (`--stage hero`); with reduced motion on, the hero shows at once; nothing is hidden without JavaScript | The hero on a phone and at 1280 × 800: headline, sentence, button and photo on the first screen | `Add homepage hero with vehicle photos` |
+| 8 | Bidding service and bid form (4.1–4.3), activate-on-bid, rejection logging. **Bid panel motion, first part** (section 7.5): the price flash after your own accepted bid, the server-rendered Leading/Outbid states with the red panel edge, and the countdown colors (amber under 1 hour, red under 5 minutes) | T-01 to T-14 pass; reduced-motion check | Place an accepted bid and a rejected one (R5) on the live site; `BID_REJECTED` shows in the Railway logs | `Add bid processing with row locking and rules R1-R5` |
 | 9 | Close job, activation, activate/close on load and on bid, scheduler | T-16 to T-24 pass (including T-23a to T-23c) | **Re-seed the live database** (fresh relative times); the logs show the job every minute; A2 closes within 1 minute of its close time; a Scheduled auction turns Active on time | `Add auction closing job and scheduler` |
 | 10 | Notifications: console and Resend backends, redirect, outbid/winning/summary emails | T-15 passes; email visible in the console | `flask send-test-email` and a real outbid email arrive in the redirect inbox | `Add email notifications with Resend and console fallback` |
-| 11 | Status API, `auction.js` polling and countdown, My Bids | T-43 passes; manual check on a phone | Two browsers: a bid in one shows in the other within 5 s; the countdown matches the server time | `Add live high-bid polling, countdown and My Bids` |
+| 11 | Status API, `auction.js` polling and countdown, My Bids. **Bid panel motion, live part** (section 7.5): the price flash when another bid arrives by poll, the live change to "You've been outbid" with its announcement, and the countdown changing color as it ticks | T-43 passes; manual check on a phone; reduced-motion check | Two browsers: a bid in one shows in the other within 5 s; the countdown matches the server time | `Add live high-bid polling, countdown and My Bids` |
 | 12 | Walk-in bids, customer lookup, bid history, closing summary, staff dashboard | T-11 passes | Walk-in bid for the kiosk customer; R1 shown for the inactive customer | `Add walk-in bids, bid history and closing summary` |
 | 13 | Second chance and confirm sale (5.4) | T-25 to T-29 pass | Run the second chance flow on seeded auction A6 | `Add second chance offers` |
 | 14 | Reports 6.1–6.4 with print CSS | T-41 passes | Open each report; print preview | `Add management reports` |
@@ -1064,9 +1078,22 @@ Two things drive the order:
 | 17 | Full test run, usability pass (9.2), fixes | All tests green; checklist done | Usability checklist repeated on the live site at 375px; bid round trip under 2 s (T-44) | `Fix usability issues from testing` |
 | 18 | README final: live link, screenshots, demo logins | README reviewed | Re-seed for the demo recording | `Finish README with live demo link` |
 
+**Every screen is checked before its commit** (added Dec 2, 2026, from step 4 on). A screen isn't done until all three checks pass, and the commit message says what they found and fixed:
+
+1. **UX guidelines (ui-ux-pro-max).** Run the skill's `--domain ux` search for each concern the screen has. Examples:
+   - forms: `"form validation error"`, `"accessible authentication"`, `"password input"`
+   - tables: `"data table mobile responsive"`
+   - live data: `"live badge count screen reader"`
+   - motion: `"reduced motion animation"`
+
+   Also walk its priority list (accessibility, touch, layout, forms and feedback, navigation). Fix every High-severity finding.
+2. **Hallmark lint.** Run `python scripts/lint_ui.py <routes> [--as customer|staff|manager|admin]`. It renders the screens through the app, signed in as that role when needed, and runs `sloplint` on what the browser receives. It must report 0 FAIL and 0 REFLEX; every WARN is fixed, or answered or dismissed in the stylesheet stamp.
+3. **Browser check** at 375px and 1280px: no horizontal scroll, focus visible, and the screen's states (empty, error, full) seen.
+
 Before each commit:
 - `pytest -q`
-- `scripts/build_css.ps1 -Minify` if templates changed
+- `scripts/build_css.ps1` if templates or CSS changed
+- the three screen checks above, for every screen the step adds or changes
 - `git status`
 - `git grep -nI -E "re_[A-Za-z0-9]{10,}|password\s*=\s*['\"][^'\"]{4,}"` to catch secrets
 
@@ -1231,7 +1258,7 @@ gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunic
 
 ## 14. Open questions
 
-All ten are settled (Dec 2, 2026). Joel decided Q-4 and accepted the proposed default for every other question.
+Q-1 to Q-10 are settled (Dec 2, 2026): Joel decided Q-4 and accepted the proposed default for every other one. Q-11 is open until step 7a.
 
 | # | Question | Final answer |
 |---|---|---|
@@ -1245,3 +1272,4 @@ All ten are settled (Dec 2, 2026). Joel decided Q-4 and accepted the proposed de
 | Q-8 | Does the 48-hour second chance window need to be enforced automatically? | No. It's shown and emailed, and the manager acts (docs/02 says the manager makes another decision). |
 | Q-9 | Closing summary recipients | The staff member who created the auction plus all active Sales Managers |
 | Q-10 | Repo visibility differs from docs/01 §1.7 ("private") | Public (D-3); note the change in the Milestone 3 report |
+| Q-11 | *(New, for step 7a.)* Where do the "real car photos" for the hero and the vehicles come from? | **Open.** The default is to ask at step 7a. Either Joel supplies photos of the vehicles, or we use freely licensed photographs of the same make and model (for example from Wikimedia Commons). Those would be downloaded with permission, stored in `app/static/img/vehicles/`, never hot-linked, and credited in the footer. Hallmark never invents or stages a product photo |
