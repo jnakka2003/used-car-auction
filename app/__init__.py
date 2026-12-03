@@ -33,13 +33,14 @@ def create_app(config_overrides=None):
 
     _configure_logging(app)
 
-    from app import auth, cli, db, templating
+    from app import auth, cli, db, scheduler, templating
 
     db.init_app(app)
     cli.init_app(app)
     templating.init_app(app)
     auth.init_app(app)
     _init_csrf(app)
+    scheduler.init_app(app)
 
     from app.blueprints.auth import bp as auth_bp
     from app.blueprints.manager import bp as manager_bp

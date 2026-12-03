@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
 
 from app.db import query_one
 from app.auth import customer_required
-from app.services import bidding, listings
+from app.services import bidding, closing, listings
 
 bp = Blueprint("public", __name__)
 
@@ -28,6 +28,7 @@ def home():
 @bp.get("/auctions")
 def auction_list():
     """3.3 Search Auction Listings (UR-2): live auctions matching the filters."""
+    closing.activate_due()  # activate-on-load for the list (docs/04 7.2 step a)
     filters, errors = listings.parse_filters(request.args)
     rows, total = listings.search(filters)
     pages = max(1, -(-total // listings.PAGE_SIZE))
@@ -39,6 +40,7 @@ def auction_list():
 
 
 def _render_detail(auction_id, bid_error=None, bid_value=None, status=200):
+    closing.sync_auction(auction_id)  # sync-on-load: activate or close it first (docs/04 7.2)
     auction = listings.get_auction(auction_id)
     if not auction:
         abort(404)
@@ -84,6 +86,8 @@ def place_bid(auction_id):
     if error:
         return _render_detail(auction_id, bid_error=error, bid_value=raw, status=400)
     result = bidding.place_bid(auction_id, g.user["id"], amount, source="Online")
+    if result.get("closed"):
+        closing.after_close([result["closed"]])  # the bid found it expired and closed it (R4)
     if not result.accepted:
         # R5's message already names the minimum next bid (docs/02 1.3.2).
         return _render_detail(auction_id, bid_error=result["message"], bid_value=raw, status=409)
@@ -97,6 +101,12 @@ def photo_credits():
     """Who took each vehicle photo, under which license (Q-11)."""
     from app.templating import photo_credits as credits
     return render_template("public/photo_credits.html", credits=credits())
+
+
+@bp.get("/favicon.ico")
+def favicon():
+    """Browsers ask for /favicon.ico whatever the page says; send the SVG icon."""
+    return redirect(url_for("static", filename="img/favicon.svg"), code=301)
 
 
 @bp.get("/healthz")

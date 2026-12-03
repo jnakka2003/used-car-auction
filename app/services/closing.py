@@ -44,3 +44,109 @@ def close_locked_auction(cur, auction, now):
     log.info("AUCTION_CLOSED auction=%s result=%s final=%s", auction_id, result, final)
     return {"AuctionID": auction_id, "result": result, "final_price": final,
             "winner_bid": top if result == "Sold" else None, "top_bid": top}
+
+
+# ---- The closing job and sync-on-load (build step 9, docs/04 section 7.2) ---------
+
+from app.db import get_db  # noqa: E402
+
+_JOB_LOCK = "used_car_auction_close_job"
+
+
+def activate_due(conn=None):
+    """Step a: Scheduled auctions whose open time has passed become Active
+    (the "System, at OpenDateTime" change). One statement, safe to repeat."""
+    conn = conn or get_db()
+    with conn.cursor() as cur:
+        return cur.execute("""UPDATE AUCTION SET AuctionStatus = 'Active'
+                              WHERE AuctionStatus = 'Scheduled' AND OpenDateTime <= UTC_TIMESTAMP(6)""")
+
+
+def _close_one(conn, auction_id):
+    """Steps b to d for one auction, in its own transaction. Returns the outcome,
+    or None when another run (or a bid) already closed it."""
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT *, UTC_TIMESTAMP(6) AS now FROM AUCTION WHERE AuctionID = %s FOR UPDATE",
+                        (auction_id,))
+            auction = cur.fetchone()
+            # Re-check under the lock: a second copy of the job waits here, then skips.
+            if not auction or auction["AuctionStatus"] != "Active" or auction["CloseDateTime"] > auction["now"]:
+                conn.rollback()
+                return None
+            outcome = close_locked_auction(cur, auction, auction["now"])
+        conn.commit()
+        return outcome
+    except BaseException:
+        conn.rollback()
+        raise
+
+
+def run_close_job(conn=None, use_global_lock=True):
+    """5.1 to 5.3 for every expired auction. Safe if two copies run at once:
+    each auction row is locked and re-checked, so it closes exactly once and
+    its emails go out once. GET_LOCK also lets an overlapping run skip early,
+    but correctness never depends on it."""
+    conn = conn or get_db()
+    if use_global_lock:
+        with conn.cursor() as cur:
+            cur.execute("SELECT GET_LOCK(%s, 0) AS got", (_JOB_LOCK,))
+            if not cur.fetchone()["got"]:
+                log.info("CLOSE_JOB skipped: another run is in progress")
+                return []
+    try:
+        activated = activate_due(conn)
+        with conn.cursor() as cur:
+            cur.execute("""SELECT AuctionID FROM AUCTION
+                           WHERE AuctionStatus = 'Active' AND CloseDateTime <= UTC_TIMESTAMP(6)""")
+            due = [r["AuctionID"] for r in cur.fetchall()]
+        outcomes = [o for o in (_close_one(conn, a) for a in due) if o]
+        log.info("CLOSE_JOB ran: activated=%s closed=%s", activated, len(outcomes))
+    finally:
+        if use_global_lock:
+            with conn.cursor() as cur:
+                cur.execute("SELECT RELEASE_LOCK(%s)", (_JOB_LOCK,))
+    after_close(outcomes)
+    return outcomes
+
+
+def sync_auction(auction_id, conn=None):
+    """Bring one auction up to date before it is shown (sync-on-load): activate
+    it if its open time has passed, close it if its close time has passed.
+    Costs one indexed read when nothing needs to change."""
+    conn = conn or get_db()
+    with conn.cursor() as cur:
+        cur.execute("""SELECT AuctionStatus, OpenDateTime <= UTC_TIMESTAMP(6) AS opened,
+                              CloseDateTime <= UTC_TIMESTAMP(6) AS expired
+                       FROM AUCTION WHERE AuctionID = %s""", (auction_id,))
+        row = cur.fetchone()
+    if not row:
+        return None
+    if row["AuctionStatus"] == "Scheduled" and row["opened"]:
+        with conn.cursor() as cur:
+            cur.execute("""UPDATE AUCTION SET AuctionStatus = 'Active'
+                           WHERE AuctionID = %s AND AuctionStatus = 'Scheduled'""", (auction_id,))
+        row["AuctionStatus"] = "Active"
+    if row["AuctionStatus"] == "Active" and row["expired"]:
+        outcome = _close_one(conn, auction_id)
+        if outcome:
+            after_close([outcome])
+        return outcome
+    return None
+
+
+def after_close(outcomes):
+    """5.3 Notify Auction Winner, after the commit. Build step 10 sends the
+    winning notice and the closing summary from here."""
+    if not outcomes:
+        return
+    try:
+        from app.services import notifications
+    except ImportError:
+        return
+    for outcome in outcomes:
+        try:
+            notifications.auction_closed(outcome)
+        except Exception:  # an email failure never undoes a close
+            log.exception("EMAIL_FAILED auction=%s", outcome["AuctionID"])

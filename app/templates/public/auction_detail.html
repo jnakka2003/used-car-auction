@@ -31,6 +31,8 @@
   <aside aria-labelledby="panel-title" class="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-4 lg:self-start" id="bid">
     <div class="bid-panel ticks p-5{% if outbid %} bid-panel-outbid{% endif %}" id="bid-panel">
       <h2 id="panel-title" class="sr-only">Bidding</h2>
+      {# A rejected bid on an auction that is no longer open (R3, R4) still says why. #}
+      {% if bid_error and a.Status != "Active" %}<div class="mb-4">{{ ui.alert("error", bid_error, dismissible=False) }}</div>{% endif %}
       {% if a.Status == "Active" %}
         {% if leading %}<p class="mb-4">{{ ui.badge("Leading", "You're the high bidder") }}</p>
         {% elif outbid %}<p class="mb-4">{{ ui.badge("Outbid", "You've been outbid") }}</p>{% endif %}

@@ -93,6 +93,19 @@ def set_demo_passwords_command():
     )
 
 
+@click.command("run-close-job")
+@with_appcontext
+def run_close_job_command():
+    """Activate due auctions and close expired ones now (5.1 to 5.3)."""
+    from app.services.closing import run_close_job
+
+    outcomes = run_close_job(conn=db.connect(current_app.config["DATABASE"]))
+    for o in outcomes:
+        click.echo(f"Auction #{o['AuctionID']}: {o['result']}" + (f" at ${o['final_price']:,.2f}" if o["final_price"] else ""))
+    click.echo(f"{len(outcomes)} auction(s) closed.")
+
+
 def init_app(app):
+    app.cli.add_command(run_close_job_command)
     app.cli.add_command(init_db_command)
     app.cli.add_command(set_demo_passwords_command)
