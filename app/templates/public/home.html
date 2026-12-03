@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Online used car auctions{% endblock %}
+
+{#- Links to screens that later build steps add appear automatically once
+    those routes exist (has_endpoint). Until then the cards aren't links. -#}
+{% set can_open = has_endpoint("public.auction_detail") %}
+{% set can_browse = has_endpoint("public.auction_list") %}
+{% set can_register = has_endpoint("auth.register") %}
+
+{% macro vehicle_name(a) %}{{ a.ModelYear }} {{ a.Make }} {{ a.Model }}{% endmacro %}
+
+{% macro photo(a, cls="aspect-video w-full object-cover") -%}
+<img src="{{ a.PhotoURL or url_for('static', filename='img/placeholder-car.svg') }}"
+     alt="{{ vehicle_name(a) }}{% if not a.PhotoURL %}, photo not available yet{% endif %}"
+     class="{{ cls }}" width="320" height="180" loading="lazy">
+{%- endmacro %}
+
+{% macro price_block(a, size="text-2xl") -%}
+<p class="text-sm text-muted-foreground">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
+<p class="num font-heading {{ size }} font-semibold text-primary">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
+{%- endmacro %}
+
+{% macro countdown(seconds) -%}
+<p class="flex items-center gap-1 text-sm font-semibold {{ 'text-warning' if seconds < 3600 else 'text-muted-foreground' }}" data-countdown data-seconds-left="{{ seconds }}">
+  {{ ui.icon("clock", "h-4 w-4") }}<span class="num"><span class="sr-only">Time left: </span><span data-countdown-text>{{ seconds | time_left }}</span></span>
+</p>
+{%- endmacro %}
+
+{% macro auction_card(a) -%}
+<li class="card group flex flex-col overflow-hidden transition-shadow duration-150 {% if can_open %}hover:shadow-md{% endif %}">
+  {% if can_open %}<a href="{{ url_for('public.auction_detail', auction_id=a.AuctionID) }}" class="flex flex-1 flex-col text-foreground no-underline hover:no-underline">{% else %}<div class="flex flex-1 flex-col">{% endif %}
+    <div class="relative">
+      {{ photo(a) }}
+      {% if a.SecondsLeft < 3600 %}<span class="absolute bottom-3 left-3 badge-solid-warning">Ending soon</span>{% endif %}
+    </div>
+    <div class="flex flex-1 flex-col p-4">
+      <h3 class="text-lg leading-snug">{{ vehicle_name(a) }}</h3>
+      <p class="text-sm text-muted-foreground"><span class="num">{{ a.Mileage | number }}</span> mi · {{ a.ConditionGrade }} condition{% if a.ExteriorColor %} · {{ a.ExteriorColor }}{% endif %}</p>
+      <div class="mt-4 flex items-end justify-between gap-3">
+        <div>{{ price_block(a) }}</div>
+        <p class="pb-1 text-sm text-muted-foreground">{{ "No bids yet" if a.BidCount == 0 else (a.BidCount ~ (" bid" if a.BidCount == 1 else " bids")) }}</p>
+      </div>
+      <div class="mt-3 border-t border-border pt-3">{{ countdown(a.SecondsLeft) }}</div>
+    </div>
+  {% if can_open %}</a>{% else %}</div>{% endif %}
+</li>
+{%- endmacro %}
+
+{% block content %}
+{# ---------------------------------------------------------------- Hero #}
+<section aria-labelledby="hero-title" class="overflow-hidden rounded-2xl bg-primary text-on-primary">
+  <div class="grid items-center gap-8 p-6 sm:p-10 md:grid-cols-[1.15fr_1fr] lg:gap-12">
+    <div>
+      <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold">
+        <span class="h-2 w-2 rounded-full {{ 'bg-green-400' if summary.LiveCount else 'bg-slate-400' }}" aria-hidden="true"></span>
+        {% if summary.LiveCount %}{{ summary.LiveCount }} {{ "auction" if summary.LiveCount == 1 else "auctions" }} open for bidding{% else %}No auctions open right now{% endif %}
+      </p>
+      <h1 id="hero-title" class="mt-4 text-3xl font-semibold leading-tight text-on-primary lg:text-[2.75rem]">
+        Bid on used cars from our lot, from anywhere.
+      </h1>
+      <p class="mt-4 max-w-prose text-lg text-slate-200">
+        Timed online auctions on selected vehicles. Every bid is checked against the server clock,
+        and when the timer runs out the highest valid bid wins.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a class="btn-primary" href="{{ url_for('public.auction_list') if can_browse else '#ending-soonest' }}">Browse live auctions</a>
+        {% if can_register %}<a class="btn border border-white/40 text-on-primary hover:bg-white/10" href="{{ url_for('auth.register') }}">Create a bidder account</a>{% endif %}
+      </div>
+      <dl class="mt-8 grid max-w-md grid-cols-3 gap-4 border-t border-white/15 pt-6">
+        <div><dt class="text-sm text-slate-300">Open now</dt><dd class="num font-heading text-2xl font-semibold">{{ summary.LiveCount }}</dd></div>
+        <div><dt class="text-sm text-slate-300">Ending in 24h</dt><dd class="num font-heading text-2xl font-semibold">{{ summary.EndingWithinDay }}</dd></div>
+        <div><dt class="text-sm text-slate-300">Opening soon</dt><dd class="num font-heading text-2xl font-semibold">{{ summary.UpcomingCount }}</dd></div>
+      </dl>
+    </div>
+
+    {# Spotlight: the live auction that ends next #}
+    {% if featured %}
+    {% set next = featured[0] %}
+    <div class="card w-full max-w-md overflow-hidden text-card-foreground shadow-lg md:max-w-none">
+      {% if can_open %}<a href="{{ url_for('public.auction_detail', auction_id=next.AuctionID) }}" class="block text-foreground no-underline hover:no-underline">{% else %}<div>{% endif %}
+        <div class="relative">
+          {{ photo(next) }}
+          <span class="absolute bottom-3 left-3 badge-solid-accent">Ending next</span>
+        </div>
+        <div class="p-5">
+          <h2 class="text-xl">{{ vehicle_name(next) }}</h2>
+          <p class="text-sm text-muted-foreground"><span class="num">{{ next.Mileage | number }}</span> mi · {{ next.ConditionGrade }} condition</p>
+          <div class="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <div>{{ price_block(next, "text-3xl") }}</div>
+            {{ countdown(next.SecondsLeft) }}
+          </div>
+          <p class="mt-2 text-sm text-muted-foreground">Closes {{ next.CloseDateTime | et }}</p>
+        </div>
+      {% if can_open %}</a>{% else %}</div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ------------------------------------------------------ Ending soonest #}
+<section id="ending-soonest" aria-labelledby="ending-title" class="mt-12 scroll-mt-6">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h2 id="ending-title" class="text-2xl">Ending soonest</h2>
+      <p class="mt-1 text-sm text-muted-foreground">Live from our auction system · updated {{ summary.ServerNow | et(with_date=False) }}</p>
+    </div>
+    {% if can_browse %}<a href="{{ url_for('public.auction_list') }}" class="inline-flex min-h-[44px] items-center gap-1 font-semibold">See all auctions {{ ui.icon("chevron-right", "h-4 w-4") }}</a>{% endif %}
+  </div>
+
+  {% if featured %}
+  <ul class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for a in featured %}{{ auction_card(a) }}{% endfor %}
+  </ul>
+  {% else %}
+  <div class="card mt-5">{{ ui.empty_state("No auctions are open for bidding right now. New auctions are added every week. Check the list below for ones opening soon.") }}</div>
+  {% endif %}
+</section>
+
+{# ---------------------------------------------------- How bidding works #}
+<section aria-labelledby="how-title" class="mt-14">
+  <h2 id="how-title" class="text-2xl">How bidding works</h2>
+  <ol class="mt-5 grid gap-5 md:grid-cols-3">
+    {% for title, body in [
+      ("Register and accept the bidder terms",
+       "Sign up online or at the kiosk in our showroom. You can bid from a computer or your phone."),
+      ("Bid at least the minimum next bid",
+       "Each auction shows the current high bid and the smallest bid we'll accept. You'll know right away if your bid was accepted, and we email you if someone outbids you."),
+      ("Win when the timer runs out",
+       "At closing, the highest bid wins if it meets the vehicle's reserve price. We email the winner, who has " ~ second_chance_hours ~ " hours to finish the purchase with our sales team."),
+    ] %}
+    <li class="card p-5">
+      <span class="num flex h-9 w-9 items-center justify-center rounded-full bg-info-soft font-heading text-lg font-semibold text-accent" aria-hidden="true">{{ loop.index }}</span>
+      <h3 class="mt-3 text-lg"><span class="sr-only">Step {{ loop.index }}: </span>{{ title }}</h3>
+      <p class="mt-2 text-muted-foreground">{{ body }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="mt-4 text-sm text-muted-foreground">Payment, financing and paperwork are handled in person at the dealership. All times are Eastern Time (ET).</p>
+</section>
+
+{# -------------------------------------------------------- Opening soon #}
+{% if upcoming %}
+<section aria-labelledby="upcoming-title" class="mt-14">
+  <h2 id="upcoming-title" class="text-2xl">Opening soon</h2>
+  <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for a in upcoming %}
+    <li class="card flex items-center gap-4 overflow-hidden p-3">
+      {{ photo(a, "aspect-video w-28 shrink-0 rounded-md object-cover") }}
+      <div class="min-w-0">
+        <h3 class="text-base leading-snug">{{ vehicle_name(a) }}</h3>
+        <p class="text-sm text-muted-foreground">Opens {{ a.OpenDateTime | et }}</p>
+        <p class="text-sm">Starting bid <span class="num font-semibold">{{ a.StartingPrice | money }}</span></p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{# ------------------------------------------------------- Closing CTA #}
+{% if can_register %}
+<section aria-labelledby="cta-title" class="mt-14 rounded-2xl border border-border bg-card p-6 text-center sm:p-10">
+  <h2 id="cta-title" class="text-2xl">Ready to place your first bid?</h2>
+  <p class="mx-auto mt-2 max-w-prose text-muted-foreground">Creating an account takes about a minute. You'll need your name, email, phone number, and to accept the bidder terms.</p>
+  <p class="mt-5"><a class="btn-primary" href="{{ url_for('auth.register') }}">Create a bidder account</a></p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}" defer></script>{% endblock %}

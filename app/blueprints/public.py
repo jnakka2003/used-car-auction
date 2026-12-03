@@ -1,10 +1,23 @@
-"""Public pages. So far only the health check; listings arrive in step 7."""
+"""Public pages: homepage and health check. Listings arrive in step 7."""
 
-from flask import Blueprint, current_app, jsonify
+from flask import Blueprint, current_app, jsonify, render_template
 
 from app.db import query_one
+from app.services import listings
 
 bp = Blueprint("public", __name__)
+
+
+@bp.get("/")
+def home():
+    """Homepage: live featured auctions straight from the Auction File (3.3)."""
+    return render_template(
+        "public/home.html",
+        featured=listings.featured_auctions(limit=6),
+        upcoming=listings.upcoming_auctions(limit=3),
+        summary=listings.live_summary(),
+        second_chance_hours=listings.setting_value("SecondChanceHours", "48"),
+    )
 
 
 @bp.get("/healthz")

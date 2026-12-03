@@ -55,6 +55,31 @@ def number(value, blank="—"):
     return f"{int(value):,}"
 
 
+def time_left(seconds):
+    """Seconds until a deadline -> '2d 4h', '3h 12m', '42m 10s', or 'Bidding closed'.
+
+    Must match timeLeft() in static/js/home.js, which keeps it ticking.
+    """
+    if seconds is None:
+        return ""
+    seconds = int(seconds)
+    if seconds <= 0:
+        return "Bidding closed"
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+    if days:
+        return f"{days}d {hours}h"
+    if hours:
+        return f"{hours}h {minutes}m"
+    return f"{minutes}m {secs:02d}s"
+
+
+def has_endpoint(endpoint):
+    """True once a build step has added this route (links appear only then)."""
+    return endpoint in current_app.view_functions
+
+
 def nav_items():
     """(label, endpoint, is_current) for the current user's role."""
     role = getattr(g, "nav_role", None)
@@ -78,12 +103,14 @@ def init_app(app):
     app.jinja_env.filters["number"] = number
     app.jinja_env.filters["et"] = format_et
     app.jinja_env.filters["date"] = format_date
+    app.jinja_env.filters["time_left"] = time_left
     app.jinja_env.trim_blocks = True
     app.jinja_env.lstrip_blocks = True
 
     @app.context_processor
     def inject_layout():
-        return {"nav_items": nav_items, "site_name": "Used Car Auction"}
+        return {"nav_items": nav_items, "has_endpoint": has_endpoint,
+                "site_name": "Used Car Auction"}
 
     app.register_error_handler(403, _error_page("errors/403.html", 403))
     app.register_error_handler(404, _error_page("errors/404.html", 404))
