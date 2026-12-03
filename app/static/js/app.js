@@ -80,8 +80,16 @@
     }, 5000);
   }
 
+  // Forms that change something for good ask first (second chance offer).
+  // Without JavaScript the form still posts; the server checks every rule.
+  document.addEventListener("submit", function (event) {
+    var question = event.target.getAttribute("data-confirm");
+    if (question && !window.confirm(question)) event.preventDefault();
+  }, true);
+
   // Stop double submits: disable the submit button and show its busy label.
   document.addEventListener("submit", function (event) {
+    if (event.defaultPrevented) return;
     var form = event.target;
     var button = form.querySelector("button[type='submit'][data-busy-label]");
     if (button) {

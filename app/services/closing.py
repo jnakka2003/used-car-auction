@@ -189,3 +189,133 @@ def closing_summary(auction_id):
                          (auction_id,))["n"]
     return {"a": a, "buyer": buyer, "top": top, "hours": hours, "deadline": deadline, "declined": declined,
             "closed": a["AuctionStatus"] in CLOSED_STATUSES}
+
+
+# ---- 5.4 Offer Second Chance (UR-13, docs/04 7.3 and 5.9) ---------------------------------
+
+SECOND_CHANCE_MESSAGES = {
+    "not_sold": "This auction isn't sold, so a second chance offer can't be made.",
+    "stale": "This offer has already changed. Refresh the page.",
+    "confirm_only_second_chance": "Only a second chance offer can be confirmed here.",
+}
+
+# Each customer's highest bid on the auction (ties go to the earlier bid), with
+# whether they can still be offered the car and, if not, why.
+_RANKED_BIDDERS = """
+    SELECT b.BidID, b.CustomerID, b.BidAmount, b.BidDateTime, b.BidStatus, b.BidSource,
+           c.FirstName, c.LastName, c.EmailAddress, c.IsActive,
+           EXISTS (SELECT 1 FROM BID d JOIN AUCTION da ON da.AuctionID = d.AuctionID
+                   WHERE d.CustomerID = b.CustomerID AND d.BidStatus = 'Declined'
+                     AND da.VehicleID = a.VehicleID) AS DeclinedVehicle,
+           (v.ReservePrice IS NULL OR b.BidAmount >= v.ReservePrice) AS MeetsReserve
+    FROM BID b
+    JOIN AUCTION a ON a.AuctionID = b.AuctionID
+    JOIN VEHICLE v ON v.VehicleID = a.VehicleID
+    JOIN CUSTOMER c ON c.CustomerID = b.CustomerID
+    WHERE b.AuctionID = %s
+      AND b.BidID = (SELECT b2.BidID FROM BID b2 WHERE b2.AuctionID = b.AuctionID AND b2.CustomerID = b.CustomerID
+                     ORDER BY b2.BidAmount DESC, b2.BidDateTime ASC, b2.BidID ASC LIMIT 1)
+    ORDER BY b.BidAmount DESC, b.BidDateTime ASC, b.BidID ASC
+"""
+
+
+def ranked_bidders(auction_id, conn=None):
+    """The review list for 5.4: one row per customer, best first, with Eligible
+    and the reason when they aren't."""
+    from app.db import query_all
+
+    rows = query_all(_RANKED_BIDDERS, (auction_id,), conn=conn)
+    for r in rows:
+        if r["BidStatus"] in ("Won", "Second Chance"):
+            r["Eligible"], r["Reason"] = False, "Current buyer"
+        elif r["BidStatus"] == "Declined" or r["DeclinedVehicle"]:
+            r["Eligible"], r["Reason"] = False, "Already declined this vehicle"
+        elif not r["IsActive"]:
+            r["Eligible"], r["Reason"] = False, "Account inactive"
+        elif not r["MeetsReserve"]:
+            r["Eligible"], r["Reason"] = False, "Below the reserve"
+        else:
+            r["Eligible"], r["Reason"] = True, None
+    return rows
+
+
+def current_buyer_bid(auction_id, conn=None):
+    from app.db import query_one
+
+    return query_one("""SELECT BidID, CustomerID, BidAmount, BidStatus FROM BID
+                        WHERE AuctionID = %s AND BidStatus IN ('Won', 'Second Chance')
+                        ORDER BY BidAmount DESC LIMIT 1""", (auction_id,), conn=conn)
+
+
+def second_chance(auction_id, current_bid_id, conn=None):
+    """5.4: the buyer didn't complete the purchase. Their bid becomes Declined and
+    the next eligible bidder's highest bid becomes Second Chance (FinalPrice is
+    that amount); with nobody left the auction is No Qualifying Bid.
+    Returns (outcome, error). Notifications are sent by the caller, after the commit."""
+    conn = conn or get_db()
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM AUCTION WHERE AuctionID = %s FOR UPDATE", (auction_id,))
+            auction = cur.fetchone()
+            if not auction or auction["AuctionStatus"] != "Sold":
+                conn.rollback()
+                return None, SECOND_CHANCE_MESSAGES["not_sold"]
+            cur.execute("""SELECT BidID FROM BID WHERE AuctionID = %s AND BidStatus IN ('Won', 'Second Chance')
+                           ORDER BY BidAmount DESC LIMIT 1""", (auction_id,))
+            current = cur.fetchone()
+            if not current or current["BidID"] != current_bid_id:
+                conn.rollback()
+                return None, SECOND_CHANCE_MESSAGES["stale"]
+            # The winner (or the previous second chance customer) declined.
+            cur.execute("UPDATE BID SET BidStatus = 'Declined' WHERE BidID = %s", (current_bid_id,))
+            # Next eligible: each customer's highest bid, active, at or above the
+            # reserve, and who has never declined this vehicle (any auction of it).
+            cur.execute(_RANKED_BIDDERS, (auction_id,))
+            ranked = cur.fetchall()
+            nxt = next((r for r in ranked if r["BidStatus"] not in ("Declined", "Won", "Second Chance")
+                        and not r["DeclinedVehicle"] and r["IsActive"] and r["MeetsReserve"]), None)
+            if nxt:
+                cur.execute("UPDATE BID SET BidStatus = 'Second Chance' WHERE BidID = %s", (nxt["BidID"],))
+                cur.execute("UPDATE AUCTION SET FinalPrice = %s WHERE AuctionID = %s", (nxt["BidAmount"], auction_id))
+                outcome = {"AuctionID": auction_id, "result": "Sold", "final_price": nxt["BidAmount"],
+                           "winner_bid": {"BidID": nxt["BidID"], "CustomerID": nxt["CustomerID"],
+                                          "BidAmount": nxt["BidAmount"]},
+                           "top_bid": None, "customer": nxt}
+            else:
+                cur.execute("""UPDATE AUCTION SET AuctionStatus = 'No Qualifying Bid', FinalPrice = NULL
+                               WHERE AuctionID = %s""", (auction_id,))
+                outcome = {"AuctionID": auction_id, "result": "No Qualifying Bid", "final_price": None,
+                           "winner_bid": None, "top_bid": None, "customer": None}
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    log.info("SECOND_CHANCE auction=%s declined_bid=%s result=%s next_bid=%s", auction_id, current_bid_id,
+             outcome["result"], outcome["winner_bid"]["BidID"] if outcome["winner_bid"] else None)
+    return outcome, None
+
+
+def confirm_sale(auction_id, bid_id, conn=None):
+    """5.4 Confirm sale: the second chance customer bought it; their bid becomes Won.
+    Returns (customer row, error)."""
+    conn = conn or get_db()
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT AuctionStatus FROM AUCTION WHERE AuctionID = %s FOR UPDATE", (auction_id,))
+            auction = cur.fetchone()
+            cur.execute("""SELECT b.BidID, b.BidStatus, c.FirstName, c.LastName FROM BID b
+                           JOIN CUSTOMER c ON c.CustomerID = b.CustomerID
+                           WHERE b.BidID = %s AND b.AuctionID = %s""", (bid_id, auction_id))
+            bid = cur.fetchone()
+            if not auction or auction["AuctionStatus"] != "Sold" or not bid or bid["BidStatus"] != "Second Chance":
+                conn.rollback()
+                return None, SECOND_CHANCE_MESSAGES["confirm_only_second_chance"]
+            cur.execute("UPDATE BID SET BidStatus = 'Won' WHERE BidID = %s", (bid_id,))
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    log.info("SALE_CONFIRMED auction=%s bid=%s", auction_id, bid_id)
+    return bid, None

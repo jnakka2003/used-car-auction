@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% set name = a.ModelYear ~ " " ~ a.Make ~ " " ~ a.Model %}
+{% block title %}Second chance, auction #{{ a.AuctionID }}{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Dashboard", url_for("staff.dashboard")), ("Closing summary #" ~ a.AuctionID, url_for("staff.closing_summary", auction_id=a.AuctionID)), ("Second chance", None)]) }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl">
+  <div class="flex flex-wrap items-center gap-3"><h1>Second chance</h1>{{ ui.badge(a.AuctionStatus) }}</div>
+  <p class="mt-2 text-ink-2">Auction #{{ a.AuctionID }}, {{ name }}. If the buyer doesn't complete the purchase, offer the car to the next eligible bidder at their highest bid.</p>
+
+  {% set buyer = s.buyer %}
+  {% if a.AuctionStatus == "Sold" and buyer %}
+  <section class="ticks mt-6 p-5" aria-labelledby="current">
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 id="current">{{ "Second chance offer" if buyer.BidStatus == "Second Chance" else "Current winner" }}</h2>
+      {{ ui.badge(buyer.BidStatus) }}
+    </div>
+    <ul class="meta-row mt-2">
+      <li>{{ buyer.FirstName }} {{ buyer.LastName }}</li>
+      <li class="num">{{ buyer.BidAmount | money }}</li>
+      <li>{{ buyer.EmailAddress }}</li>
+      <li class="num">{{ buyer.PhoneNumber }}</li>
+    </ul>
+    <p class="mt-3 text-sm text-muted">{% if s.deadline %}Asked to respond by {{ s.deadline | et }}.{% else %}Asked to respond within {{ s.hours }} hours of the offer.{% endif %} The deadline is shown, not enforced: you decide when to move on.</p>
+
+    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      {% if buyer.BidStatus == "Second Chance" %}
+      <form method="post" action="{{ url_for('manager.confirm_sale', auction_id=a.AuctionID) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="BidID" value="{{ buyer.BidID }}">
+        <button class="btn-primary w-full sm:w-auto" type="submit" data-busy-label="Confirming…">Confirm sale</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('manager.second_chance_offer', auction_id=a.AuctionID) }}"
+            data-confirm="{{ buyer.FirstName }} {{ buyer.LastName }}'s bid will be marked Declined and the car offered to the next eligible bidder. Continue?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="BidID" value="{{ buyer.BidID }}">
+        <button class="btn-danger w-full whitespace-normal py-2 text-center leading-snug sm:w-auto" type="submit" data-busy-label="Making offer…">{{ "Winner" if buyer.BidStatus == "Won" else "Buyer" }} did not complete the purchase: offer to next bidder</button>
+      </form>
+    </div>
+  </section>
+  {% elif a.AuctionStatus == "No Qualifying Bid" %}
+  <div class="mt-6">{{ ui.alert("info", "This auction ended without a buyer. The vehicle can be listed again.", dismissible=False) }}</div>
+  {% else %}
+  <div class="mt-6">{{ ui.alert("info", "This auction isn't sold, so a second chance offer can't be made.", dismissible=False) }}</div>
+  {% endif %}
+
+  <h2 class="mt-10">Bidders, best first</h2>
+  {% if bidders %}
+  <div class="table-wrap mt-3">
+    <table class="table table-stack">
+      <caption>Each customer's highest bid on this auction; ties go to the earlier bid</caption>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Customer</th><th scope="col" class="col-num">Highest bid</th>
+        <th scope="col">Time (ET)</th><th scope="col">Bid status</th><th scope="col">Eligible</th></tr></thead>
+      <tbody>
+      {% for b in bidders %}
+        <tr>
+          <td data-label="Rank" class="num">{{ loop.index }}</td>
+          <td data-label="Customer">{{ b.FirstName }} {{ b.LastName }}</td>
+          <td data-label="Highest bid" class="col-num">{{ b.BidAmount | money }}</td>
+          <td data-label="Time (ET)" class="sm:whitespace-nowrap">{{ b.BidDateTime | et(seconds=True) }}</td>
+          <td data-label="Bid status">{{ ui.badge(b.BidStatus) }}</td>
+          <td data-label="Eligible">{% if b.Eligible %}Yes{% else %}<span>No<span class="text-muted">, {{ b.Reason | lower }}</span></span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card mt-3">{{ ui.empty_state("No bids were placed on this auction.") }}</div>
+  {% endif %}
+</div>
+{% endblock %}
