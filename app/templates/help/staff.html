@@ -1,0 +1,47 @@
+{% extends "help/_help.html" %}
+{% block title %}Staff guide{% endblock %}
+{% block article %}
+<h1>Staff guide</h1>
+<p>For sales staff, sales managers and administrators. Sign in at the <a href="{{ url_for('auth.staff_login') }}">staff login</a>. Times on every screen are Eastern Time.</p>
+
+<h2 id="dashboard">Dashboard</h2>
+<p>Shows live and scheduled counts, the auctions closing today, auctions closed in the last 7 days (open each closing summary to contact the buyer) and second chance offers waiting for a customer.</p>
+
+<h2 id="vehicles">Vehicles and auction approval</h2>
+<p>Sales staff add and edit vehicles: a 17-character VIN without I, O or Q, make, model, year, mileage, condition, date acquired and asking price. The Buyers Guide link and photo link must start with https://.</p>
+<p>Only a <strong>sales manager</strong> approves a vehicle for auction. Approval needs the Buyers Guide link. The reserve price is optional (blank means no reserve), is never shown to customers, and can't change while the vehicle's auction is live.</p>
+
+<h2 id="listings">Create, edit and cancel a listing</h2>
+<ul>
+  <li>Choose an approved vehicle that has no other scheduled or active auction.</li>
+  <li>The starting price must be more than $0.00. The bid increment defaults to the system setting.</li>
+  <li>Opening and closing times are in ET; closing must be after opening and in the future. A listing that opens now or earlier starts as Active.</li>
+  <li>A listing can be edited only while it is Scheduled. It can be cancelled while Scheduled, or while Active with no bids.</li>
+</ul>
+
+<h2 id="walk-in">Enter a walk-in bid</h2>
+<ol>
+  <li>Find the customer by the email or phone number they registered with. If there is no match, ask them to register at the kiosk first.</li>
+  <li>Check the name and that the account is Active.</li>
+  <li>Enter the amount: at least the minimum next bid shown.</li>
+  <li>Tick the box confirming the customer asked you to place the bid, then place it.</li>
+</ol>
+<p>The bid is saved as a walk-in bid entered by you, and the same rules apply as online. The bid history page updates on its own while the auction is live.</p>
+
+<h2 id="closing">Closing summaries and second chance offers</h2>
+<p>When an auction closes, the staff member who listed it and every sales manager receive the closing summary by email; it is also on the closing summary page. It names the winner and their contact details, or explains why nobody won (no bids, or the top bid was under the reserve).</p>
+<p>If the winner doesn't complete the purchase, a <strong>sales manager</strong> opens Second chance and offers the car to the next eligible bidder at that customer's highest bid. A bidder is skipped if their account is inactive, their bid is under the reserve, or they already declined this vehicle. When the customer completes the purchase, the manager clicks <strong>Confirm sale</strong>. With nobody left, the auction becomes No Qualifying Bid and the vehicle can be listed again. The response deadline is shown and emailed, not enforced: the manager decides when to move on.</p>
+
+<h2 id="reports">Reports (sales managers)</h2>
+<dl>
+  <dt>Active auctions</dt><dd>Every scheduled and live auction, bids so far and whether the reserve is met.</dd>
+  <dt>Completed auctions</dt><dd>Starting price against final price, with totals and the average difference.</dd>
+  <dt>Auction performance</dt><dd>Average days from acquisition to sale and the sell-through rate against the 60% target, by month.</dd>
+  <dt>Aging inventory</dt><dd>Vehicles still on the lot, longest first; 60 days or more is marked.</dd>
+</dl>
+<p>Date ranges are ET calendar days applied to the closing date, 90 days by default. Use Print for a clean copy without the menus and filters.</p>
+
+<h2 id="admin">Staff accounts and settings (administrators)</h2>
+<p>Add employees with a role and an initial password; edit the role, deactivate an account or set a new password. You can't deactivate or demote your own account, and at least one active administrator must remain.</p>
+<p>Settings: the default bid increment (used for new listings only) and the second chance hours. <strong>Close expired auctions now</strong> runs the closing job at once, for example after a redeploy; it only closes auctions whose time has passed.</p>
+{% endblock %}

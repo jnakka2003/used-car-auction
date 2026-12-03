@@ -1,0 +1,48 @@
+{% extends "help/_help.html" %}
+{% block title %}How bidding works{% endblock %}
+{% block article %}
+<h1>How bidding works</h1>
+<p>Each auction is timed. Bids are checked against our server clock, not your device, and when the timer runs out the highest valid bid wins if it meets the vehicle's reserve price.</p>
+
+<h2 id="register">1. Create a bidder account</h2>
+<p>Register online or at the kiosk in our showroom. You'll need your name, an email address, a phone number and a password of at least 10 characters. You must accept the <a href="{{ url_for('public.terms') }}">bidder terms</a>. Each email address can have one account.</p>
+
+<h2 id="find">2. Find a car</h2>
+<p>The <a href="{{ url_for('public.auction_list') }}">auction list</a> shows every auction open for bidding, ending soonest first. Filter by make, model, year, price and mileage. Auctions that open later are listed under "Opening soon". Each auction page shows the vehicle, its condition, its VIN and a link to its FTC Buyers Guide.</p>
+
+<h2 id="bid">3. Place a bid</h2>
+<ul>
+  <li>The first bid must be at least the <strong>starting price</strong>.</li>
+  <li>After that, each bid must be at least the <strong>current high bid plus the bid increment</strong>. The auction page shows this as the minimum next bid and fills it in for you.</li>
+  <li>Type dollars and cents only, like <span class="num">12500</span> or <span class="num">12500.00</span>. A dollar sign and commas are fine.</li>
+  <li>You can raise your own high bid. Your earlier bid is then marked Outbid, and no email is sent to you.</li>
+  <li>The page updates on its own every few seconds: the current bid, the minimum next bid, your standing and the time left.</li>
+</ul>
+
+<h2 id="standing">4. Your standing</h2>
+<p>On the auction page and in <strong>My bids</strong>, each auction shows where you stand. Every status is written out in words as well as shown in colour:</p>
+<dl>
+  <dt>You're the high bidder</dt><dd>Your bid is the highest so far.</dd>
+  <dt>Outbid</dt><dd>Someone bid more. We email you, and you can bid again while the auction is open.</dd>
+  <dt>You won</dt><dd>Your bid won when the auction closed.</dd>
+  <dt>Reserve not met</dt><dd>Yours was the top bid, but it was below the dealership's reserve price, so the car didn't sell.</dd>
+  <dt>Second chance offer</dt><dd>The winner didn't complete the purchase and the car is offered to you at your highest bid.</dd>
+  <dt>Declined</dt><dd>The purchase wasn't completed.</dd>
+</dl>
+
+<h2 id="messages">5. Why a bid was not accepted</h2>
+<p>A bid that isn't accepted is not saved. The message tells you why:</p>
+<dl>
+  <dt>"Your bid must be at least $…"</dt><dd>Someone bid first, or the amount is under the minimum next bid. The amount box is refilled with the new minimum.</dd>
+  <dt>"Bidding closed at …"</dt><dd>The timer had run out by our server clock when your bid arrived.</dd>
+  <dt>"This auction is not open for bidding."</dt><dd>It hasn't opened yet, has closed, or was withdrawn.</dd>
+  <dt>"Your account can't place bids right now."</dt><dd>Please call the dealership.</dd>
+</dl>
+<p>Two bids of the same amount sent at the same moment can't both win: the first one we receive is accepted and the second is asked for the new minimum.</p>
+
+<h2 id="closing">6. When the timer runs out</h2>
+<p>The auction closes within a minute of its closing time. The highest bid wins if it meets the reserve price; if two bids are equal, the earlier one wins. The winner gets an email and has {{ hours }} hours to contact our sales team to finish the purchase. Payment, financing and paperwork are handled in person at the dealership.</p>
+
+<h2 id="emails">7. Emails we send</h2>
+<p>We email you when you're outbid and when you win or receive a second chance offer. Each email links back to the auction.</p>
+{% endblock %}

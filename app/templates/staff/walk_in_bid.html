@@ -7,6 +7,7 @@
 <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
 <div class="max-w-2xl">
   <h1>Walk-in bid</h1>
+<p class="mt-2">{{ ui.help_link(url_for("public.help_staff") ~ "#walk-in", "walk-in bids") }}</p>
   <p class="mt-2 text-ink-2">Auction #{{ a.AuctionID }}, {{ name }}. The bid is saved as a walk-in bid entered by you.</p>
 
   {% if a.Status != "Active" %}

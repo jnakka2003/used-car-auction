@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{#- Help pages: a short contents list beside the text on wide screens. -#}
+{% block content %}
+<div class="grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+  <nav aria-label="Help topics" class="lg:sticky lg:top-4 lg:self-start">
+    <ul class="flex flex-col gap-1 text-sm">
+      {% for label, endpoint in [("Help home", "public.help"), ("How bidding works", "public.help_bidding"), ("Staff guide", "public.help_staff"), ("Bidder terms", "public.terms")] %}
+      <li><a class="nav-link" href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <article class="prose-help max-w-2xl">
+    {% block article %}{% endblock %}
+  </article>
+</div>
+{% endblock %}

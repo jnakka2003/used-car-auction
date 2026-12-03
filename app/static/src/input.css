@@ -233,6 +233,15 @@
   .badge-settle { animation: none; }
 }
 
+/* Help pages and terms: running text with readable spacing. */
+.prose-help > * + * { margin-top: var(--space-sm); }
+.prose-help h2 { margin-top: var(--space-xl); scroll-margin-top: var(--space-md); }
+.prose-help ul { list-style: disc; padding-left: var(--space-lg); }
+.prose-help ol { list-style: decimal; padding-left: var(--space-lg); }
+.prose-help li + li { margin-top: var(--space-2xs); }
+.prose-help dt { margin-top: var(--space-sm); color: var(--color-ink); }
+.prose-help dd { color: var(--color-ink-2); }
+
 /* Phones: a slim bid bar fixed to the bottom of the auction page. */
 .bid-bar {
   position: fixed; inset: auto 0 0 0; z-index: var(--z-sticky);

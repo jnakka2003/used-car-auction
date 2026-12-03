@@ -8,6 +8,7 @@
 <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="max-w-xl">
     <h1>Approve {{ name }} for auction</h1>
+<p class="mt-2">{{ ui.help_link(url_for("public.help_staff") ~ "#vehicles", "auction approval") }}</p>
     <p class="mt-3 text-ink-2">An approved vehicle can be listed by sales staff. The reserve is the lowest final price you'll accept; customers never see it.</p>
 
     <form method="post" class="ticks mt-8 p-5 sm:p-7" novalidate>

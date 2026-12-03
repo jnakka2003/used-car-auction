@@ -1,0 +1,28 @@
+{% extends "help/_help.html" %}
+{% block title %}Help{% endblock %}
+{% block article %}
+<h1>Help</h1>
+<p>Answers for bidders and for dealership staff. Every form in the system links to the part of these pages that explains it.</p>
+
+<h2>For bidders</h2>
+<ul>
+  <li><a href="{{ url_for('public.help_bidding') }}#register">Create a bidder account</a>, online or at the showroom kiosk</li>
+  <li><a href="{{ url_for('public.help_bidding') }}#bid">Place a bid</a> and what the minimum next bid means</li>
+  <li><a href="{{ url_for('public.help_bidding') }}#messages">Why a bid was not accepted</a></li>
+  <li><a href="{{ url_for('public.help_bidding') }}#closing">What happens when the timer runs out</a></li>
+  <li><a href="{{ url_for('public.terms') }}">Bidder terms</a>, including the {{ hours }}-hour rule for winners</li>
+</ul>
+
+<h2>For dealership staff</h2>
+<ul>
+  <li><a href="{{ url_for('public.help_staff') }}#vehicles">Vehicles and auction approval</a></li>
+  <li><a href="{{ url_for('public.help_staff') }}#listings">Create, edit and cancel a listing</a></li>
+  <li><a href="{{ url_for('public.help_staff') }}#walk-in">Enter a walk-in bid</a></li>
+  <li><a href="{{ url_for('public.help_staff') }}#closing">Closing summaries and second chance offers</a></li>
+  <li><a href="{{ url_for('public.help_staff') }}#reports">Reports</a></li>
+  <li><a href="{{ url_for('public.help_staff') }}#admin">Staff accounts and settings</a></li>
+</ul>
+
+<h2>Still stuck?</h2>
+<p>Call the dealership{% if phone %} at <a href="tel:{{ phone }}">{{ phone }}</a>{% endif %}. We can't reset a bidder's password online; the sales team can help in person.</p>
+{% endblock %}

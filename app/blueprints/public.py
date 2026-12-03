@@ -122,3 +122,30 @@ def health():
     from app import scheduler
 
     return jsonify(status="ok", database="ok", close_job=scheduler.state)
+
+
+# ---- Online help and bidder terms (docs/04 section 4.1) -----------------------------------
+
+def _help_context():
+    return {"hours": listings.setting_value("SecondChanceHours", "48"),
+            "phone": current_app.config.get("DEALERSHIP_PHONE") or ""}
+
+
+@bp.get("/help")
+def help():
+    return render_template("help/index.html", **_help_context())
+
+
+@bp.get("/help/bidding")
+def help_bidding():
+    return render_template("help/bidding.html", **_help_context())
+
+
+@bp.get("/help/staff")
+def help_staff():
+    return render_template("help/staff.html", **_help_context())
+
+
+@bp.get("/terms")
+def terms():
+    return render_template("help/terms.html", **_help_context())

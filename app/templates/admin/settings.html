@@ -8,6 +8,7 @@
 
 {% block content %}
 <h1>System settings</h1>
+<p class="mt-2">{{ ui.help_link(url_for("public.help_staff") ~ "#admin", "settings") }}</p>
 <p class="mt-2 text-ink-2">Each change records who made it and when.</p>
 
 <div class="mt-8 grid gap-6 lg:grid-cols-2">

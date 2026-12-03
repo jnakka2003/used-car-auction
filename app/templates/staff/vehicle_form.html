@@ -7,6 +7,7 @@
 {% block content %}
 <div class="max-w-2xl">
   <h1>{{ title }}</h1>
+<p class="mt-2">{{ ui.help_link(url_for("public.help_staff") ~ "#vehicles", "vehicles") }}</p>
   <p class="mt-3 text-ink-2">{{ "Change the vehicle's details." if existing else "Enter the vehicle as it arrived on the lot." }} Approval for auction is set separately by the sales manager.</p>
 
   <form method="post" class="ticks mt-8 p-5 sm:p-7" novalidate>

@@ -6,6 +6,7 @@
 {% block content %}
 <div class="max-w-4xl">
   <div class="flex flex-wrap items-center gap-3"><h1>Second chance</h1>{{ ui.badge(a.AuctionStatus) }}</div>
+<p class="mt-2">{{ ui.help_link(url_for("public.help_staff") ~ "#closing", "second chance offers") }}</p>
   <p class="mt-2 text-ink-2">Auction #{{ a.AuctionID }}, {{ name }}. If the buyer doesn't complete the purchase, offer the car to the next eligible bidder at their highest bid.</p>
 
   {% set buyer = s.buyer %}

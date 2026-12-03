@@ -1,0 +1,31 @@
+{% extends "help/_help.html" %}
+{% block title %}Bidder terms{% endblock %}
+{% block article %}
+<h1>Bidder terms</h1>
+<p>By registering you agree to these terms. They apply to online bids and to walk-in bids placed for you by our staff.</p>
+
+<h2 id="account">Your account</h2>
+<ol>
+  <li>One account per person, with your real name, email and phone number.</li>
+  <li>Keep your password private. Bids from your account are treated as yours.</li>
+  <li>The dealership may stop an account from bidding. Call us if your account can't bid.</li>
+</ol>
+
+<h2 id="bids">Bids</h2>
+<ol start="4">
+  <li>Every bid you place is an offer to buy the vehicle at that price, if it wins.</li>
+  <li>A bid must be at least the minimum next bid shown. Bids are timed by our server clock; a bid that arrives at or after the closing time is not accepted.</li>
+  <li>Accepted bids can't be withdrawn.</li>
+  <li>The highest valid bid at closing wins, if it meets the vehicle's reserve price. Of two equal bids, the earlier one wins. The reserve price is not disclosed.</li>
+</ol>
+
+<h2 id="winning">If you win</h2>
+<ol start="8">
+  <li>We email you when the auction closes. You have <strong>{{ hours }} hours</strong> to contact our sales team to complete the purchase. Payment, financing, taxes, fees and paperwork are handled in person at the dealership.</li>
+  <li>If you don't complete the purchase, the dealership may offer the vehicle to the next eligible bidder at that bidder's highest bid (a second chance offer). That bidder then has {{ hours }} hours to respond in the same way.</li>
+  <li>Vehicles are used and sold as described on the auction page and in the FTC Buyers Guide linked there. Inspect the vehicle at the dealership before you bid if you can.</li>
+</ol>
+
+<h2 id="contact">Contact</h2>
+<p>Questions about a bid or your account: call the dealership{% if phone %} at <a href="tel:{{ phone }}">{{ phone }}</a>{% endif %}.</p>
+{% endblock %}

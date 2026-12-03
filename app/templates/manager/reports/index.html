@@ -10,6 +10,7 @@
 
 {% block content %}
 <h1>Reports</h1>
+<p class="mt-2">{{ ui.help_link(url_for("public.help_staff") ~ "#reports", "reports") }}</p>
 <p class="mt-2 text-ink-2">Choose a report. Date ranges are Eastern Time calendar days and apply to the closing date; the default is the last 90 days.</p>
 
 <form method="get" class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end" aria-label="Date range for completed and performance reports">
