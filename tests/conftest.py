@@ -8,16 +8,38 @@ per test session; every test then starts from empty tables.
 
 import os
 
-import pytest
-from dotenv import load_dotenv
+# Tests never send real email, whatever .env says: these win over .env because
+# load_dotenv() never overrides a variable that is already set.
+os.environ["EMAIL_BACKEND"] = "memory"
+os.environ["RESEND_API_KEY"] = ""
+os.environ["EMAIL_REDIRECT_TO"] = ""
 
-from app import create_app
-from app.config import database_settings, parse_database_url
-from app.db import connect, run_sql_file
+import pytest  # noqa: E402
+from dotenv import load_dotenv  # noqa: E402
+
+from app import create_app  # noqa: E402
+from app.config import database_settings, parse_database_url  # noqa: E402
+from app.db import connect, run_sql_file  # noqa: E402
 
 load_dotenv()
 
 TABLES = ("BID", "AUCTION", "VEHICLE", "SYSTEM_SETTING", "CUSTOMER", "EMPLOYEE")
+
+
+class RealEmailBlocked(RuntimeError):
+    """Raised if any test reaches the Resend API."""
+
+
+@pytest.fixture(autouse=True)
+def block_real_email(monkeypatch):
+    """Second guard: even a test that switches a backend to "resend" can't reach
+    Resend; the call raises, which the app logs as EMAIL_FAILED."""
+    import resend
+
+    def refuse(*args, **kwargs):
+        raise RealEmailBlocked("Tests must not send real email.")
+
+    monkeypatch.setattr(resend.Emails, "send", refuse)
 
 
 @pytest.fixture(scope="session")
@@ -76,6 +98,7 @@ def app(db_settings):
     return create_app({
         "TESTING": True, "SECRET_KEY": "test-secret", "DATABASE": db_settings,
         "WTF_CSRF_ENABLED": False, "SESSION_COOKIE_SECURE": False,
+        "EMAIL_BACKEND": "memory", "RESEND_API_KEY": "", "EMAIL_REDIRECT_TO": "",
     })
 
 
