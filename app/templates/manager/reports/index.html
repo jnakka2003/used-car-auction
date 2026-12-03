@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% set REPORTS = [
+  ("manager.report_active", "Active auctions", "Every scheduled and live auction: bids so far, the reserve and whether it is met.", False),
+  ("manager.report_completed", "Completed auctions", "Starting price against final price for each closed auction, with totals.", True),
+  ("manager.report_performance", "Auction performance", "Average days to sale and the sell-through rate against the 60% target, by month.", True),
+  ("manager.report_aging", "Aging inventory", "Vehicles still on the lot, longest first, with days on lot and auction history.", False),
+] %}
+
+{% block content %}
+<h1>Reports</h1>
+<p class="mt-2 text-ink-2">Choose a report. Date ranges are Eastern Time calendar days and apply to the closing date; the default is the last 90 days.</p>
+
+<form method="get" class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end" aria-label="Date range for completed and performance reports">
+  <div class="field mb-0">
+    <label class="label" for="start">Closed from (ET)</label>
+    <input class="input" type="date" id="start" name="start" value="{{ start.isoformat() }}">
+  </div>
+  <div class="field mb-0">
+    <label class="label" for="end">Closed to (ET)</label>
+    <input class="input" type="date" id="end" name="end" value="{{ end.isoformat() }}">
+  </div>
+  <button class="btn-secondary" type="submit">Set date range</button>
+</form>
+{% if errors %}<div class="mt-3">{{ ui.alert("error", errors.values() | first, dismissible=False) }}</div>{% endif %}
+
+<ul class="mt-8 grid gap-4 sm:grid-cols-2">
+  {% for endpoint, title, about, dated in REPORTS %}
+  <li class="card card-link">
+    <a class="block h-full p-5 text-ink no-underline hover:no-underline" href="{{ url_for(endpoint, start=start.isoformat(), end=end.isoformat()) if dated else url_for(endpoint) }}">
+      <h2 class="text-xl">{{ title }}</h2>
+      <p class="mt-2 text-ink-2">{{ about }}</p>
+      <p class="mt-3 text-sm text-muted">{{ ("Closed " ~ (start | date) ~ " to " ~ (end | date)) if dated else "Current inventory and listings" }}</p>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

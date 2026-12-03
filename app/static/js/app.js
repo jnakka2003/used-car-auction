@@ -80,6 +80,12 @@
     }, 5000);
   }
 
+  // Print buttons on reports: shown only when this script can work them.
+  document.querySelectorAll("[data-print]").forEach(function (button) {
+    button.hidden = false;
+    button.addEventListener("click", function () { window.print(); });
+  });
+
   // Forms that change something for good ask first (second chance offer).
   // Without JavaScript the form still posts; the server checks every rule.
   document.addEventListener("submit", function (event) {

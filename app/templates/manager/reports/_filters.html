@@ -1,0 +1,18 @@
+{#- The date range filter for dated reports. Import with context. -#}
+{% import "partials/ui.html" as ui %}
+{% macro range_form(endpoint) -%}
+<form method="get" action="{{ url_for(endpoint) }}" class="no-print mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+  <div class="field mb-0">
+    <label class="label" for="start">Closed from (ET)</label>
+    <input class="input{% if errors.start %} input-error{% endif %}" type="date" id="start" name="start" value="{{ start.isoformat() }}"
+           {% if errors.start %}aria-invalid="true" aria-describedby="start-error"{% endif %}>
+  </div>
+  <div class="field mb-0">
+    <label class="label" for="end">Closed to (ET)</label>
+    <input class="input{% if errors.end %} input-error{% endif %}" type="date" id="end" name="end" value="{{ end.isoformat() }}"
+           {% if errors.end %}aria-invalid="true" aria-describedby="end-error"{% endif %}>
+  </div>
+  <button class="btn-secondary" type="submit">Update report</button>
+</form>
+{% for key in ("start", "end") %}{% if errors[key] %}<p class="field-error" id="{{ key }}-error" role="alert">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ errors[key] }}</span></p>{% endif %}{% endfor %}
+{%- endmacro %}

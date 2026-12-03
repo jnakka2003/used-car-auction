@@ -88,3 +88,59 @@ def confirm_sale(auction_id):
 def _hours():
     from app.services.listings import setting_value
     return setting_value("SecondChanceHours", "48")
+
+
+# ---- 6.0 Generate Management Reports (UR-12, docs/04 section 6) ---------------------------------
+
+def _generated():
+    from app.services.timeutil import format_et
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return f"Generated {format_et(now)} by {g.user['FirstName']} {g.user['LastName']}"
+
+
+@bp.get("/reports")
+@manager_required
+def report_menu():
+    from app.services import reports
+    start, end, errors = reports.parse_range(request.args)
+    return render_template("manager/reports/index.html", start=start, end=end, errors=errors)
+
+
+@bp.get("/reports/active")
+@manager_required
+def report_active():
+    from app.services import closing as closing_service, reports
+    closing_service.activate_due()
+    return render_template("manager/reports/active.html", rows=reports.active_auctions(), generated=_generated())
+
+
+@bp.get("/reports/completed")
+@manager_required
+def report_completed():
+    from app.services import reports
+    start, end, errors = reports.parse_range(request.args)
+    rows, totals = reports.completed_auctions(start, end)
+    return render_template("manager/reports/completed.html", rows=rows, totals=totals, start=start, end=end,
+                           errors=errors, label=reports.range_label(start, end), generated=_generated())
+
+
+@bp.get("/reports/performance")
+@manager_required
+def report_performance():
+    from app.services import reports
+    start, end, errors = reports.parse_range(request.args)
+    overall, months = reports.performance(start, end)
+    return render_template("manager/reports/performance.html", overall=overall, months=months, start=start, end=end,
+                           errors=errors, label=reports.range_label(start, end), generated=_generated())
+
+
+@bp.get("/reports/aging")
+@manager_required
+def report_aging():
+    from app.services import reports
+    min_days, eligible_only, errors = reports.parse_aging(request.args)
+    return render_template("manager/reports/aging.html", rows=reports.aging_inventory(min_days, eligible_only),
+                           min_days=request.args.get("min_days", min_days) if errors else min_days,
+                           eligible_only=eligible_only, errors=errors, highlight=reports.AGING_HIGHLIGHT,
+                           generated=_generated())

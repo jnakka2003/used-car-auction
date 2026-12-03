@@ -1,0 +1,44 @@
+{% extends "manager/reports/_report.html" %}
+{% set report_title = "Aging inventory" %}
+{% block lead %}Vehicles still on the lot (never sold at auction), longest first. Days on lot is counted to today in ET.{% endblock %}
+{% block filters %}
+<form method="get" class="no-print mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+  <div class="field mb-0">
+    <label class="label" for="min_days">Minimum days on lot</label>
+    <input class="input{% if errors.min_days %} input-error{% endif %}" id="min_days" name="min_days" value="{{ min_days }}" inputmode="numeric"
+           {% if errors.min_days %}aria-invalid="true" aria-describedby="min_days-error"{% endif %}>
+  </div>
+  <div class="field mb-0 flex min-h-[44px] items-center">{{ ui.checkbox("eligible", "Approved for auction only", checked=eligible_only) }}</div>
+  <button class="btn-secondary" type="submit">Update report</button>
+</form>
+{% if errors.min_days %}<p class="field-error" id="min_days-error" role="alert">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ errors.min_days }}</span></p>{% endif %}
+{% endblock %}
+{% block report %}
+<div class="table-wrap mt-6">
+  <table class="table table-stack">
+    <caption>{{ rows | length }} {{ "vehicle" if rows | length == 1 else "vehicles" }} on the lot {{ min_days }} days or more{% if eligible_only %}, approved for auction only{% endif %}. {{ highlight }} days or more is marked.</caption>
+    <thead><tr>
+      <th scope="col">VIN</th><th scope="col">Vehicle</th><th scope="col">Acquired</th><th scope="col" class="col-num">Days on lot</th>
+      <th scope="col" class="col-num">Asking price</th><th scope="col">Eligible?</th><th scope="col" class="col-num">Reserve</th>
+      <th scope="col">Auction now</th><th scope="col" class="col-num">Times auctioned</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="VIN" class="num">…{{ r.VIN[-6:] }}</td>
+        <td data-label="Vehicle">{{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</td>
+        <td data-label="Acquired" class="sm:whitespace-nowrap">{{ r.DateAcquired | date }}</td>
+        <td data-label="Days on lot" class="col-num{% if r.DaysOnLot >= highlight %} text-warning{% endif %}">{{ r.DaysOnLot }}{% if r.DaysOnLot >= highlight %} <span class="text-sm">({{ highlight }}+)</span>{% endif %}</td>
+        <td data-label="Asking price" class="col-num">{{ r.AskingPrice | money }}</td>
+        <td data-label="Eligible?">{{ "Yes" if r.IsAuctionEligible else "No" }}</td>
+        <td data-label="Reserve" class="col-num">{{ r.ReservePrice | money("None") }}</td>
+        <td data-label="Auction now">{{ r.OpenAuction or "None" }}</td>
+        <td data-label="Times auctioned" class="col-num">{{ r.TimesAuctioned }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="text-muted">No vehicle has been on the lot that long.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

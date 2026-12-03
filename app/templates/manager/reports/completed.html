@@ -1,0 +1,40 @@
+{% extends "manager/reports/_report.html" %}
+{% set report_title = "Completed auctions" %}
+{% block lead %}Starting price against final price for every auction that closed in the range (objective 5).{% endblock %}
+{% block filters %}{% import "manager/reports/_filters.html" as rf with context %}{{ rf.range_form("manager.report_completed") }}{% endblock %}
+{% block report %}
+<div class="table-wrap mt-6">
+  <table class="table table-stack">
+    <caption>Sold and No Qualifying Bid auctions closed {{ label }}, most recent first</caption>
+    <thead><tr>
+      <th scope="col">Auction</th><th scope="col">Vehicle</th><th scope="col">Closed</th><th scope="col">Status</th>
+      <th scope="col" class="col-num">Starting price</th><th scope="col" class="col-num">Final price</th>
+      <th scope="col" class="col-num">Difference</th><th scope="col" class="col-num">Difference (%)</th><th scope="col">Winner</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="Auction" class="num"><a href="{{ url_for('staff.closing_summary', auction_id=r.AuctionID) }}">#{{ r.AuctionID }}</a></td>
+        <td data-label="Vehicle">{{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</td>
+        <td data-label="Closed" class="sm:whitespace-nowrap">{{ r.ClosedAt | et }}</td>
+        <td data-label="Status">{{ ui.badge(r.AuctionStatus) }}</td>
+        <td data-label="Starting price" class="col-num">{{ r.StartingPrice | money }}</td>
+        <td data-label="Final price" class="col-num">{{ r.FinalPrice | money("None") }}</td>
+        <td data-label="Difference" class="col-num">{{ r.Difference | money("Not sold") }}</td>
+        <td data-label="Difference (%)" class="col-num">{{ ("%.1f%%" | format(r.DifferencePct)) if r.DifferencePct is not none else "Not sold" }}</td>
+        <td data-label="Winner">{{ (r.FirstName ~ " " ~ r.LastName) if r.FirstName else "None" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="text-muted">No auction closed in this date range.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if rows %}
+<dl class="mt-6 grid gap-4 sm:grid-cols-3" aria-label="Totals">
+  <div class="card p-4"><dt class="text-sm text-muted">Auctions closed</dt><dd class="num mt-1 text-2xl text-ink">{{ totals.count }} <span class="text-sm text-muted">({{ totals.sold }} sold)</span></dd></div>
+  <div class="card p-4"><dt class="text-sm text-muted">Total final price</dt><dd class="num mt-1 text-2xl text-ink">{{ totals.total_final | money }}</dd></div>
+  <div class="card p-4"><dt class="text-sm text-muted">Average difference, sold only</dt><dd class="num mt-1 text-2xl text-ink">{{ ("%+.1f%%" | format(totals.avg_pct)) if totals.avg_pct is not none else "None" }}</dd></div>
+</dl>
+{% endif %}
+{% endblock %}

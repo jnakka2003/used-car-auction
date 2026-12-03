@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{#- Shared report frame: title, what it shows, the generated line, a print button and the filters. -#}
+{% block title %}{{ report_title }}{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Reports", url_for("manager.report_menu")), (report_title, None)]) }}{% endblock %}
+
+
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1>{{ report_title }}</h1>
+    <p class="mt-2 text-ink-2">{% block lead %}{% endblock %}</p>
+    <p class="mt-1 text-sm text-muted">{{ generated }}</p>
+  </div>
+  <button class="btn-secondary no-print" type="button" data-print hidden>Print</button>
+</div>
+{% block filters %}{% endblock %}
+{% block report %}{% endblock %}
+{% endblock %}

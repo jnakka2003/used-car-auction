@@ -1,0 +1,33 @@
+{% extends "manager/reports/_report.html" %}
+{% set report_title = "Active auctions" %}
+{% block lead %}Scheduled and live auctions, closing soonest first. The reserve is shown to staff only.{% endblock %}
+{% block report %}
+<div class="table-wrap mt-6">
+  <table class="table table-stack">
+    <caption>All scheduled and active auctions ({{ rows | length }})</caption>
+    <thead><tr>
+      <th scope="col">Auction</th><th scope="col">Vehicle</th><th scope="col">Status</th><th scope="col">Opens</th><th scope="col">Closes</th>
+      <th scope="col" class="col-num">Starting price</th><th scope="col" class="col-num">Current high bid</th><th scope="col" class="col-num">Bids</th>
+      <th scope="col" class="col-num">Reserve</th><th scope="col">Reserve met?</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="Auction" class="num"><a href="{{ url_for('staff.bid_history', auction_id=r.AuctionID) }}">#{{ r.AuctionID }}</a></td>
+        <td data-label="Vehicle">{{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</td>
+        <td data-label="Status">{{ ui.badge(r.AuctionStatus) }}</td>
+        <td data-label="Opens" class="sm:whitespace-nowrap">{{ r.OpenDateTime | et }}</td>
+        <td data-label="Closes" class="sm:whitespace-nowrap">{{ r.CloseDateTime | et }}</td>
+        <td data-label="Starting price" class="col-num">{{ r.StartingPrice | money }}</td>
+        <td data-label="Current high bid" class="col-num">{{ r.CurrentHighBid | money("None yet") }}</td>
+        <td data-label="Bids" class="col-num">{{ r.BidCount }}</td>
+        <td data-label="Reserve" class="col-num">{{ r.ReservePrice | money("None") }}</td>
+        <td data-label="Reserve met?">{{ r.ReserveMet }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="10" class="text-muted">No scheduled or active auctions.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
