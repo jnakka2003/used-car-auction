@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set name = a.ModelYear ~ " " ~ a.Make ~ " " ~ a.Model %}
+{% block title %}Bid history, auction #{{ a.AuctionID }}{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Auctions", url_for("staff.auction_list")), ("Auction #" ~ a.AuctionID ~ " bids", None)]) }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-center gap-3"><h1>Bid history</h1>{{ ui.badge(a.Status) }}</div>
+    <p class="mt-2 text-ink-2">Auction #{{ a.AuctionID }}, <a href="{{ url_for('public.auction_detail', auction_id=a.AuctionID) }}">{{ name }}</a></p>
+  </div>
+  <div class="flex flex-wrap gap-3">
+    {% if a.Status == "Active" %}<a class="btn-primary" href="{{ url_for('staff.walk_in_bid', auction_id=a.AuctionID) }}">Enter a walk-in bid</a>{% endif %}
+    {% if a.Status in ("Closed", "Sold", "No Qualifying Bid") %}<a class="btn-secondary" href="{{ url_for('staff.closing_summary', auction_id=a.AuctionID) }}">Closing summary</a>{% endif %}
+  </div>
+</div>
+
+<dl class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+  <div><dt class="text-sm text-muted">Starting price</dt><dd class="num text-ink">{{ a.StartingPrice | money }}</dd></div>
+  <div><dt class="text-sm text-muted">Increment</dt><dd class="num text-ink">{{ a.MinBidIncrement | money }}</dd></div>
+  <div><dt class="text-sm text-muted">Current high bid</dt><dd class="num text-ink">{{ a.CurrentHighBid | money("None yet") }}</dd></div>
+  <div><dt class="text-sm text-muted">Reserve</dt><dd class="num text-ink">{{ a.ReservePrice | money("None") }}</dd></div>
+  <div><dt class="text-sm text-muted">{{ "Closes" if a.Status in ("Scheduled", "Active") else "Closed" }}</dt><dd class="text-ink">{{ (a.ClosedAt or a.CloseDateTime) | et }}</dd></div>
+</dl>
+
+{% if a.Status == "Active" %}
+<p class="mt-4 text-sm text-muted" id="refresh-note" data-refresh-url="{{ url_for('api.auction_status', auction_id=a.AuctionID) }}" data-bid-count="{{ a.BidCount }}" data-status="{{ a.Status }}">This list updates on its own when a new bid arrives.</p>
+{% endif %}
+
+{% if bids %}
+<div class="table-wrap mt-4">
+  <table class="table table-stack">
+    <caption>{{ bids | length }} accepted {{ "bid" if bids | length == 1 else "bids" }}, ranked by amount, then the earlier bid</caption>
+    <thead><tr>
+      <th scope="col" class="col-num">Bid</th><th scope="col">Time (ET)</th><th scope="col">Customer</th>
+      <th scope="col" class="col-num">Amount</th><th scope="col">Source</th><th scope="col">Entered by</th><th scope="col">Status</th>
+    </tr></thead>
+    <tbody>
+      {% for b in bids %}
+      <tr>
+        <td data-label="Bid" class="col-num">#{{ b.BidID }}</td>
+        <td data-label="Time (ET)" class="sm:whitespace-nowrap">{{ b.BidDateTime | et(seconds=True) }}</td>
+        <td data-label="Customer">{{ b.FirstName }} {{ b.LastName }} <span class="text-sm text-muted">#{{ b.CustomerID }}</span></td>
+        <td data-label="Amount" class="col-num">{{ b.BidAmount | money }}</td>
+        <td data-label="Source">{{ b.BidSource }}</td>
+        <td data-label="Entered by">{{ (b.StaffFirst ~ " " ~ b.StaffLast) if b.StaffFirst else "Customer, online" }}</td>
+        <td data-label="Status">{{ ui.badge(b.BidStatus) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card mt-4">{{ ui.empty_state("No bids yet.") }}</div>
+{% endif %}
+{% endblock %}

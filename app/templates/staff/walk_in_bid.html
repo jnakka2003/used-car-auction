@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set name = a.ModelYear ~ " " ~ a.Make ~ " " ~ a.Model %}
+{% block title %}Walk-in bid, auction #{{ a.AuctionID }}{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Auctions", url_for("staff.auction_list")), ("Auction #" ~ a.AuctionID, url_for("staff.bid_history", auction_id=a.AuctionID)), ("Walk-in bid", None)]) }}{% endblock %}
+
+{% block content %}
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+<div class="max-w-2xl">
+  <h1>Walk-in bid</h1>
+  <p class="mt-2 text-ink-2">Auction #{{ a.AuctionID }}, {{ name }}. The bid is saved as a walk-in bid entered by you.</p>
+
+  {% if a.Status != "Active" %}
+  <div class="mt-6">{{ ui.alert("error", "This auction is not open for bidding.", dismissible=False) }}</div>
+  {% endif %}
+
+  {# Step 1: find the customer #}
+  <form method="get" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end" role="search">
+    <div class="field mb-0 flex-1">
+      <label class="label" for="q">1. Customer email or phone</label>
+      <input class="input{% if lookup_error %} input-error{% endif %}" id="q" name="q" value="{{ q if q else (customer.EmailAddress if customer else '') }}" autocomplete="off"
+             {% if lookup_error %}aria-invalid="true" aria-describedby="q-error"{% endif %}>
+    </div>
+    <button class="btn-secondary" type="submit">Find customer</button>
+  </form>
+  {% if lookup_error %}<p class="field-error" id="q-error" role="alert">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ lookup_error }}</span></p>{% endif %}
+
+  {% if customer %}
+  {# Step 2: confirm who it is #}
+  <section class="card mt-6 p-4" aria-labelledby="who">
+    <p class="text-sm text-muted">2. Check the customer</p>
+    <div class="mt-1 flex flex-wrap items-center gap-3">
+      <h2 id="who" class="text-xl">{{ customer.FirstName }} {{ customer.LastName }}</h2>
+      {% if customer.IsActive %}{{ ui.badge("Leading", "Active") }}{% else %}{{ ui.badge("Outbid", "Inactive") }}{% endif %}
+    </div>
+    <ul class="meta-row mt-2"><li>{{ customer.EmailAddress }}</li><li class="num">{{ customer.PhoneNumber }}</li></ul>
+  </section>
+
+  {# Steps 3 and 4: amount and confirmation #}
+  <form method="post" class="ticks mt-6 p-5" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="customer" value="{{ customer.CustomerID }}">
+    {{ ui.error_summary(errors) }}
+    {{ ui.field("BidAmount", "3. Bid amount ($)", amount_text, error=errors.BidAmount, required=True,
+                help="At least " ~ (a.MinNextBid | money) ~ ". Dollars and cents only.", attrs={"inputmode": "decimal", "autocomplete": "off"}) }}
+    {{ ui.checkbox("Confirm", "4. I confirm the customer asked me to place this bid", checked=confirmed, error=errors.Confirm) }}
+    <button class="btn-primary" type="submit" data-busy-label="Placing bid…">Place walk-in bid</button>
+  </form>
+  {% endif %}
+</div>
+
+<aside class="card self-start p-5" aria-labelledby="facts">
+  <h2 id="facts" class="text-lg">Auction #{{ a.AuctionID }}</h2>
+  <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+    <dt class="text-muted">Status</dt><dd>{{ ui.badge(a.Status) }}</dd>
+    <dt class="text-muted">High bid</dt><dd class="num text-ink">{{ a.CurrentHighBid | money("None yet") }}</dd>
+    <dt class="text-muted">Minimum next</dt><dd class="num text-ink">{{ a.MinNextBid | money }}</dd>
+    <dt class="text-muted">Closes</dt><dd class="text-ink">{{ a.CloseDateTime | et }}</dd>
+  </dl>
+  <p class="mt-4 text-sm"><a href="{{ url_for('staff.bid_history', auction_id=a.AuctionID) }}">Bid history</a></p>
+</aside>
+</div>
+{% endblock %}

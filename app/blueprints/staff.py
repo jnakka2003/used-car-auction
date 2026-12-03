@@ -3,7 +3,7 @@
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from app.auth import staff_required
-from app.services import listings, vehicles
+from app.services import bidding, closing, customers, listings, notifications, vehicles
 from app.services.timeutil import format_et, utc_to_et_input
 
 bp = Blueprint("staff", __name__, url_prefix="/staff")
@@ -17,6 +17,16 @@ VEHICLE_LABELS = {
 
 def vehicle_name(row):
     return f"{row['ModelYear']} {row['Make']} {row['Model']}"
+
+
+# ---- Dashboard --------------------------------------------------------------------------
+
+@bp.get("")
+@staff_required
+def dashboard():
+    closing.activate_due()
+    return render_template("staff/dashboard.html", d=listings.dashboard(),
+                           is_manager=g.user["role"] == "Sales Manager")
 
 
 # ---- 2.0 Maintain Vehicle Inventory -----------------------------------------------
@@ -151,3 +161,100 @@ def auction_cancel(auction_id):
             flash(f"Auction #{auction_id} cancelled.", "success")
         return redirect(url_for("staff.auction_list"))
     return render_template("staff/auction_cancel.html", a=auction)
+
+
+# ---- 4.0 Walk-in bids (UR-8, docs/04 5.5) -----------------------------------------------
+
+WALK_IN_CONFIRM = "Confirm that the customer asked for this bid."
+
+
+@bp.get("/customers")
+@staff_required
+def customer_lookup():
+    """Find a registered customer by email or phone (D1 read for 4.1)."""
+    q = request.args.get("q", "").strip()
+    matches = customers.find_customers(q) if q else []
+    error = customers.NO_MATCH if q and not matches else None
+    live = listings.featured_auctions(limit=50) if matches else []
+    return render_template("staff/customer_lookup.html", q=q, matches=matches, error=error, live=live)
+
+
+@bp.route("/auctions/<int:auction_id>/walk-in-bid", methods=["GET", "POST"])
+@staff_required
+def walk_in_bid(auction_id):
+    """Walk-In Bid -> Bid Status (4.1 to 4.4): step 1 finds the customer, steps
+    2 to 4 show them, take the amount and the staff member's confirmation."""
+    from app.blueprints.public import parse_bid_amount
+
+    closing.sync_auction(auction_id)
+    auction = listings.get_auction(auction_id)
+    if not auction:
+        abort(404)
+    q = request.values.get("q", "").strip()
+    customer, lookup_error, errors, amount_text, confirmed = None, None, {}, "", False
+
+    customer_id = request.values.get("customer", "")
+    if customer_id.isdigit():
+        customer = customers.get_customer(int(customer_id))
+    elif q:
+        matches = customers.find_customers(q)
+        if len(matches) == 1:
+            customer = matches[0]
+        else:
+            lookup_error = customers.NO_MATCH
+
+    status = 200
+    if request.method == "POST" and customer:
+        amount_text = request.form.get("BidAmount", "")
+        confirmed = bool(request.form.get("Confirm"))
+        amount, error = parse_bid_amount(amount_text)
+        if error:
+            errors["BidAmount"] = error
+        if not confirmed:
+            errors["Confirm"] = WALK_IN_CONFIRM
+        if not errors:
+            # R1 (this customer), R2 (the signed-in employee), then R3 to R5 under the lock.
+            result = bidding.place_bid(auction_id, customer["CustomerID"], amount, source="Walk-In",
+                                       employee_id=g.user["id"])
+            if result.get("closed"):
+                closing.after_close([result["closed"]])
+            if result.accepted:
+                if result["previous_leader"]:
+                    notifications.outbid(result["previous_leader"], auction_id)  # 4.4, after the commit
+                flash(f"Walk-in bid of ${amount:,.2f} accepted for {customer['FirstName']} {customer['LastName']}. "
+                      f"Entered by {g.user['FirstName']} {g.user['LastName']}.", "success")
+                return redirect(url_for("staff.bid_history", auction_id=auction_id))
+            errors["BidAmount"] = result["message"]
+            auction = listings.get_auction(auction_id)
+        status = 400
+    elif request.method == "POST":
+        lookup_error = lookup_error or customers.NO_MATCH
+        status = 400
+    if customer and not amount_text and auction["Status"] == "Active":
+        amount_text = f"{auction['MinNextBid']:.2f}"
+    return render_template("staff/walk_in_bid.html", a=auction, q=q, customer=customer,
+                           lookup_error=lookup_error, errors=errors, amount_text=amount_text,
+                           confirmed=confirmed), status
+
+
+# ---- 4.5 Bid History (UR-9) and 5.3 Closing Summary (UR-10) ------------------------------
+
+@bp.get("/auctions/<int:auction_id>/bids")
+@staff_required
+def bid_history(auction_id):
+    closing.sync_auction(auction_id)
+    auction = listings.get_auction(auction_id)
+    if not auction:
+        abort(404)
+    return render_template("staff/bid_history.html", a=auction, bids=bidding.bid_history(auction_id))
+
+
+@bp.get("/auctions/<int:auction_id>/summary")
+@staff_required
+def closing_summary(auction_id):
+    closing.sync_auction(auction_id)
+    summary = closing.closing_summary(auction_id)
+    if not summary:
+        abort(404)
+    return render_template("staff/closing_summary.html", s=summary, a=summary["a"],
+                           is_manager=g.user["role"] == "Sales Manager")

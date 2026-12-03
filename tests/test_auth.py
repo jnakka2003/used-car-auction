@@ -173,7 +173,7 @@ def test_staff_login_follows_safe_next_only(client, conn):
     client.post("/logout")
     evil = client.post("/staff/login?next=https://evil.example/", data={"email": "staff@example.test", "password": PASSWORD})
     # Never the outside site; staff land on their first screen instead.
-    assert evil.headers["Location"] == "/staff/vehicles"
+    assert evil.headers["Location"] == "/staff"
 
 
 def test_login_throttle_after_ten_failures(client, conn):

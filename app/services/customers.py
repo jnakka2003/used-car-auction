@@ -44,3 +44,34 @@ def register_customer(first_name, last_name, email, phone, password, channel="on
             raise EmailAlreadyRegistered(email) from error
         raise
     return {"CustomerID": customer_id, "FirstName": first_name, "EmailAddress": email}
+
+
+# ---- Customer lookup for walk-in bids (4.1, UR-8, docs/04 5.5) -------------------------
+
+NO_MATCH = ("No registered customer matches that email or phone. "
+            "Ask the customer to register at the kiosk first.")
+
+
+def find_customers(query):
+    """Registered customers whose email is exactly the query (any case), or whose
+    phone number has the same digits. Returns a list (normally 0 or 1 rows)."""
+    from app.db import query_all
+    from app.services.validators import _PHONE_FORMATTING
+
+    text = (query or "").strip()
+    if not text:
+        return []
+    digits = _PHONE_FORMATTING.sub("", text)
+    return query_all(
+        """SELECT CustomerID, FirstName, LastName, EmailAddress, PhoneNumber, RegistrationChannel,
+                  RegisteredAt, IsActive
+           FROM CUSTOMER WHERE EmailAddress = %s OR (%s <> '' AND PhoneNumber = %s)
+           ORDER BY CustomerID""",
+        (text.lower(), digits if digits.isdigit() else "", digits),
+    )
+
+
+def get_customer(customer_id):
+    return query_one(
+        """SELECT CustomerID, FirstName, LastName, EmailAddress, PhoneNumber, RegistrationChannel,
+                  RegisteredAt, IsActive FROM CUSTOMER WHERE CustomerID = %s""", (customer_id,))

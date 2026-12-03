@@ -150,3 +150,42 @@ def after_close(outcomes):
             notifications.auction_closed(outcome)
         except Exception:  # an email failure never undoes a close
             log.exception("EMAIL_FAILED auction=%s", outcome["AuctionID"])
+
+
+# ---- 5.3 Closing Summary page (UR-10, docs/04 6.6) ---------------------------------------
+
+CLOSED_STATUSES = ("Closed", "Sold", "No Qualifying Bid")
+
+
+def closing_summary(auction_id):
+    """The Closing Summary: the auction, its vehicle, the result and the buyer
+    (the Won or Second Chance bid), or the reason nobody won. None if the
+    auction doesn't exist."""
+    from datetime import timedelta
+
+    from app.db import query_one
+
+    a = query_one(
+        """SELECT a.*, v.VIN, v.ModelYear, v.Make, v.Model, v.ReservePrice,
+                  (SELECT COUNT(*) FROM BID b WHERE b.AuctionID = a.AuctionID) AS BidCount
+           FROM AUCTION a JOIN VEHICLE v ON v.VehicleID = a.VehicleID WHERE a.AuctionID = %s""",
+        (auction_id,))
+    if not a:
+        return None
+    buyer = query_one(
+        """SELECT b.BidID, b.BidAmount, b.BidStatus, b.BidDateTime, b.BidSource,
+                  c.CustomerID, c.FirstName, c.LastName, c.EmailAddress, c.PhoneNumber
+           FROM BID b JOIN CUSTOMER c ON c.CustomerID = b.CustomerID
+           WHERE b.AuctionID = %s AND b.BidStatus IN ('Won', 'Second Chance')
+           ORDER BY b.BidAmount DESC LIMIT 1""", (auction_id,))
+    top = query_one("""SELECT BidAmount, BidStatus FROM BID WHERE AuctionID = %s
+                       ORDER BY BidAmount DESC, BidDateTime ASC, BidID ASC LIMIT 1""", (auction_id,))
+    hours = query_one("SELECT SettingValue FROM SYSTEM_SETTING WHERE SettingName = 'SecondChanceHours'")
+    hours = int(hours["SettingValue"]) if hours and hours["SettingValue"].isdigit() else 48
+    deadline = None
+    if buyer and buyer["BidStatus"] == "Won" and a["ClosedAt"]:
+        deadline = a["ClosedAt"] + timedelta(hours=hours)
+    declined = query_one("SELECT COUNT(*) AS n FROM BID WHERE AuctionID = %s AND BidStatus = 'Declined'",
+                         (auction_id,))["n"]
+    return {"a": a, "buyer": buyer, "top": top, "hours": hours, "deadline": deadline, "declined": declined,
+            "closed": a["AuctionStatus"] in CLOSED_STATUSES}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Find a customer{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Dashboard", url_for("staff.dashboard")), ("Find a customer", None)]) }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <h1>Find a customer</h1>
+  <p class="mt-2 text-ink-2">Walk-in bids are entered for registered customers only. Search by the email address or phone number they registered with.</p>
+
+  <form method="get" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end" role="search">
+    <div class="field mb-0 flex-1">
+      <label class="label" for="q">Email or phone</label>
+      <input class="input{% if error %} input-error{% endif %}" id="q" name="q" value="{{ q }}" autocomplete="off"
+             {% if error %}aria-invalid="true" aria-describedby="q-error"{% endif %}>
+    </div>
+    <button class="btn-primary" type="submit">Search</button>
+  </form>
+  {% if error %}<p class="field-error" id="q-error" role="alert">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ error }}</span></p>
+  <p class="mt-2 text-sm text-muted">The kiosk registration page is <a href="{{ url_for('auth.register', channel='kiosk') }}">{{ url_for('auth.register', channel='kiosk', _external=True) }}</a>.</p>{% endif %}
+</div>
+
+{% for c in matches %}
+<section class="card mt-8 max-w-3xl p-5" aria-labelledby="customer-{{ c.CustomerID }}">
+  <div class="flex flex-wrap items-center gap-3">
+    <h2 id="customer-{{ c.CustomerID }}">{{ c.FirstName }} {{ c.LastName }}</h2>
+    {% if c.IsActive %}{{ ui.badge("Leading", "Active") }}{% else %}{{ ui.badge("Outbid", "Inactive") }}{% endif %}
+  </div>
+  <ul class="meta-row mt-2">
+    <li>Customer #<span class="num">{{ c.CustomerID }}</span></li>
+    <li>{{ c.EmailAddress }}</li>
+    <li class="num">{{ c.PhoneNumber }}</li>
+    <li>Registered {{ c.RegistrationChannel | lower }}</li>
+  </ul>
+  {% if not c.IsActive %}
+  <p class="mt-3 text-sm text-ink-2">This account is inactive and can't place bids. Ask the sales manager before going further.</p>
+  {% endif %}
+  <h3 class="mt-6">Enter a walk-in bid on a live auction</h3>
+  {% if live %}
+  <ul class="mt-2 divide-y divide-rule">
+    {% for a in live %}
+    <li class="flex flex-wrap items-center justify-between gap-3 py-2">
+      <span class="text-ink">#{{ a.AuctionID }} {{ a.ModelYear }} {{ a.Make }} {{ a.Model }} <span class="text-sm text-muted">high bid <span class="num">{{ a.CurrentHighBid | money("none yet") }}</span></span></span>
+      <a class="btn-secondary" href="{{ url_for('staff.walk_in_bid', auction_id=a.AuctionID, customer=c.CustomerID) }}">Bid for {{ c.FirstName }}<span class="sr-only"> on auction #{{ a.AuctionID }}</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mt-2 text-muted">No auction is live right now.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

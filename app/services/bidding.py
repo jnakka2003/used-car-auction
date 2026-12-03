@@ -159,3 +159,23 @@ def standing(auction_id, customer_id):
         (auction_id, customer_id),
     )
     return row
+
+
+# ---- 4.5 Provide Bid History (UR-9, docs/04 6.5) ----------------------------------------
+
+def bid_history(auction_id):
+    """Every accepted bid on an auction in ranking order: amount, highest first,
+    then the earlier bid (the same order 5.2 uses to pick the winner)."""
+    from app.db import query_all
+
+    return query_all(
+        """SELECT b.BidID, b.BidAmount, b.BidDateTime, b.BidSource, b.BidStatus,
+                  c.CustomerID, c.FirstName, c.LastName,
+                  e.FirstName AS StaffFirst, e.LastName AS StaffLast
+           FROM BID b
+           JOIN CUSTOMER c ON c.CustomerID = b.CustomerID
+           LEFT JOIN EMPLOYEE e ON e.EmployeeID = b.EnteredByEmployeeID
+           WHERE b.AuctionID = %s
+           ORDER BY b.BidAmount DESC, b.BidDateTime ASC, b.BidID ASC""",
+        (auction_id,),
+    )

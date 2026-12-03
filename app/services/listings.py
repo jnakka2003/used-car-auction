@@ -361,3 +361,45 @@ def cancel_listing(auction_id):
             return MESSAGES["cancel_has_bids"]
         cur.execute("UPDATE AUCTION SET AuctionStatus = 'Cancelled' WHERE AuctionID = %s", (auction_id,))
     return None
+
+
+# ---- Staff dashboard (docs/04 section 4.2) ---------------------------------------------------
+
+def dashboard():
+    """Counts plus the three work lists: closing today, recently closed (each
+    needs its closing summary read and the buyer called) and second chance
+    offers waiting for the customer."""
+    from app.services.timeutil import APP_TZ
+
+    counts = query_one(
+        f"""SELECT
+              (SELECT COUNT(*) FROM AUCTION a WHERE {_LIVE}) AS Live,
+              (SELECT COUNT(*) FROM AUCTION a WHERE a.AuctionStatus = 'Scheduled' AND a.OpenDateTime > UTC_TIMESTAMP(6)) AS Scheduled,
+              (SELECT COUNT(*) FROM AUCTION a WHERE a.AuctionStatus IN ('Sold', 'No Qualifying Bid')
+                 AND a.ClosedAt >= UTC_TIMESTAMP(6) - INTERVAL 7 DAY) AS ClosedWeek,
+              (SELECT COUNT(*) FROM VEHICLE v WHERE v.IsAuctionEligible = 1 AND NOT EXISTS (
+                 SELECT 1 FROM AUCTION a WHERE a.VehicleID = v.VehicleID
+                 AND a.AuctionStatus IN ('Scheduled', 'Active', 'Sold'))) AS ReadyToList""")
+    # "Today" is the ET calendar day: from now until the next ET midnight.
+    now_et = datetime.now(timezone.utc).astimezone(APP_TZ)
+    midnight_et = now_et.replace(hour=0, minute=0, second=0, microsecond=0)
+    from datetime import timedelta
+    end_utc = (midnight_et + timedelta(days=1)).astimezone(timezone.utc).replace(tzinfo=None)
+    closing_today = query_all(
+        f"""SELECT {_CARD_COLUMNS}, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(6), a.CloseDateTime) AS SecondsLeft
+            FROM AUCTION a JOIN VEHICLE v ON v.VehicleID = a.VehicleID
+            WHERE {_LIVE} AND a.CloseDateTime < %s ORDER BY a.CloseDateTime""", (end_utc,))
+    recently_closed = query_all(
+        f"""SELECT {_CARD_COLUMNS}, a.FinalPrice, a.ClosedAt
+            FROM AUCTION a JOIN VEHICLE v ON v.VehicleID = a.VehicleID
+            WHERE a.AuctionStatus IN ('Closed', 'Sold', 'No Qualifying Bid')
+              AND a.ClosedAt >= UTC_TIMESTAMP(6) - INTERVAL 7 DAY
+            ORDER BY a.ClosedAt DESC""")
+    second_chance = query_all(
+        f"""SELECT {_CARD_COLUMNS}, a.FinalPrice, a.ClosedAt, c.FirstName, c.LastName
+            FROM AUCTION a JOIN VEHICLE v ON v.VehicleID = a.VehicleID
+            JOIN BID b ON b.AuctionID = a.AuctionID AND b.BidStatus = 'Second Chance'
+            JOIN CUSTOMER c ON c.CustomerID = b.CustomerID
+            WHERE a.AuctionStatus = 'Sold' ORDER BY a.ClosedAt DESC""")
+    return {"counts": counts, "closing_today": closing_today, "recently_closed": recently_closed,
+            "second_chance": second_chance}

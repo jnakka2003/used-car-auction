@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set name = a.ModelYear ~ " " ~ a.Make ~ " " ~ a.Model %}
+{% block title %}Closing summary, auction #{{ a.AuctionID }}{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Dashboard", url_for("staff.dashboard")), ("Closing summary #" ~ a.AuctionID, None)]) }}{% endblock %}
+
+{% block content %}
+<article class="ticks max-w-3xl p-5 sm:p-7">
+  <div class="flex flex-wrap items-center gap-3"><h1>Closing summary</h1>{{ ui.badge(a.AuctionStatus) }}</div>
+  <p class="mt-2 text-ink-2">Auction #{{ a.AuctionID }}, {{ name }}</p>
+
+  {% if not s.closed %}
+  <div class="mt-6">{{ ui.alert("info", "This auction hasn't closed yet. Its summary appears here once bidding ends.", dismissible=False) }}</div>
+  {% else %}
+  <dl class="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+    <dt class="text-muted">Vehicle</dt><dd class="text-ink">{{ name }} (vehicle #{{ a.VehicleID }})</dd>
+    <dt class="text-muted">VIN</dt><dd class="num text-ink">{{ a.VIN }}</dd>
+    <dt class="text-muted">Status</dt><dd class="text-ink">{{ a.AuctionStatus }}</dd>
+    <dt class="text-muted">Closed</dt><dd class="text-ink">{{ a.ClosedAt | et }}</dd>
+    <dt class="text-muted">Final price</dt><dd class="num text-ink">{{ a.FinalPrice | money("None") }}</dd>
+    <dt class="text-muted">Starting price</dt><dd class="num text-ink">{{ a.StartingPrice | money }}</dd>
+    <dt class="text-muted">Bids</dt><dd class="num text-ink">{{ a.BidCount }}</dd>
+  </dl>
+
+  {% if s.buyer %}
+  <section class="mt-8 border-t border-rule pt-6" aria-labelledby="buyer">
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 id="buyer">{{ "Second chance buyer" if s.buyer.BidStatus == "Second Chance" else "Winner" }}</h2>
+      {{ ui.badge(s.buyer.BidStatus) }}
+    </div>
+    <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <dt class="text-muted">Name</dt><dd class="text-ink">{{ s.buyer.FirstName }} {{ s.buyer.LastName }} (customer #{{ s.buyer.CustomerID }})</dd>
+      <dt class="text-muted">Email</dt><dd><a href="mailto:{{ s.buyer.EmailAddress }}">{{ s.buyer.EmailAddress }}</a></dd>
+      <dt class="text-muted">Phone</dt><dd><a class="num" href="tel:{{ s.buyer.PhoneNumber }}">{{ s.buyer.PhoneNumber }}</a></dd>
+      <dt class="text-muted">Winning bid</dt><dd class="num text-ink">{{ s.buyer.BidAmount | money }} ({{ s.buyer.BidSource | lower }})</dd>
+      <dt class="text-muted">Respond by</dt>
+      <dd class="text-ink">{% if s.deadline %}{{ s.deadline | et }} ({{ s.hours }} hours after closing){% else %}Within {{ s.hours }} hours of the second chance offer{% endif %}</dd>
+    </dl>
+  </section>
+  {% else %}
+  <section class="mt-8 border-t border-rule pt-6" aria-labelledby="noone">
+    <h2 id="noone">No winner</h2>
+    <p class="mt-3 text-ink-2">{% if s.declined %}The winner did not complete the purchase and no eligible bidder was left for a second chance offer.{% elif s.top %}No bid met the reserve. The top bid was <span class="num text-ink">{{ s.top.BidAmount | money }}</span>{% if a.ReservePrice is not none %} against a reserve of <span class="num text-ink">{{ a.ReservePrice | money }}</span>{% endif %}.{% else %}No bids were placed.{% endif %} The vehicle can be listed again.</p>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <div class="no-print mt-8 flex flex-wrap gap-3">
+    <a class="btn-secondary" href="{{ url_for('staff.bid_history', auction_id=a.AuctionID) }}">Bid history</a>
+    {% if is_manager and a.AuctionStatus == "Sold" and has_endpoint('manager.second_chance_review') %}
+    <a class="btn-secondary" href="{{ url_for('manager.second_chance_review', auction_id=a.AuctionID) }}">Second chance</a>{% endif %}
+  </div>
+</article>
+{% endblock %}

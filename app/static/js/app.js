@@ -62,6 +62,24 @@
     });
   }
 
+  // Staff bid history: while the auction is live, reload when a new bid
+  // arrives or the auction closes (checked every 5 s, paused in a hidden tab).
+  var refresh = document.getElementById("refresh-note");
+  if (refresh && window.fetch) {
+    var url = refresh.getAttribute("data-refresh-url");
+    var count = refresh.getAttribute("data-bid-count");
+    var state = refresh.getAttribute("data-status");
+    window.setInterval(function () {
+      if (document.hidden) return;
+      fetch(url, { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && (String(d.bid_count) !== count || d.status !== state)) window.location.reload();
+        })
+        .catch(function () {});
+    }, 5000);
+  }
+
   // Stop double submits: disable the submit button and show its busy label.
   document.addEventListener("submit", function (event) {
     var form = event.target;
