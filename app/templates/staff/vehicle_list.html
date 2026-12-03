@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Vehicle inventory{% endblock %}
+{% block description %}Used vehicles in inventory, their days on the lot, and whether they are approved for auction.{% endblock %}
+
+{% set filters = [("all", "All vehicles"), ("eligible", "Approved for auction"), ("not-eligible", "Not approved"), ("listed", "Listed")] %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1>Vehicle inventory</h1>
+    <p class="mt-2 text-ink-2">Every used vehicle on the lot. Only the sales manager can approve a vehicle for auction.</p>
+  </div>
+  <a class="btn-primary" href="{{ url_for('staff.vehicle_new') }}">Add a vehicle</a>
+</div>
+
+<nav aria-label="Filter vehicles" class="mt-6 overflow-x-auto">
+  <ul class="flex gap-1 whitespace-nowrap border-b border-rule">
+    {% for key, label in filters %}
+    <li><a class="nav-link rounded-none rounded-t-card" href="{{ url_for('staff.vehicle_list', show=key) }}" {% if show == key %}aria-current="page"{% endif %}>{{ label }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+{% if rows %}
+<div class="table-wrap mt-4">
+  <table class="table table-stack">
+    <caption>{{ rows | length }} {{ "vehicle" if rows | length == 1 else "vehicles" }}, longest on the lot first</caption>
+    <thead>
+      <tr>
+        <th scope="col">Vehicle</th>
+        <th scope="col">VIN</th>
+        <th scope="col" class="col-num">Mileage</th>
+        <th scope="col">Condition</th>
+        <th scope="col" class="col-num">Days on lot</th>
+        <th scope="col" class="col-num">Asking price</th>
+        <th scope="col">Auction</th>
+        <th scope="col" class="col-num">Reserve</th>
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td data-label="Vehicle" class="min-w-[11rem]">{{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</td>
+        <td data-label="VIN" class="num whitespace-nowrap" title="{{ r.VIN }}">…{{ r.VIN[-6:] }}</td>
+        <td data-label="Mileage" class="col-num">{{ r.Mileage | number }}&thinsp;<span class="u">mi</span></td>
+        <td data-label="Condition">{{ r.ConditionGrade }}</td>
+        <td data-label="Days on lot" class="col-num {{ 'text-warning' if r.DaysOnLot >= 60 }}">{{ r.DaysOnLot }}</td>
+        <td data-label="Asking price" class="col-num">{{ r.AskingPrice | money }}</td>
+        <td data-label="Auction">
+          {% if r.OpenAuctionStatus %}{{ ui.badge(r.OpenAuctionStatus) }}
+          {% elif r.IsAuctionEligible %}<span class="badge-outline-info">Approved</span>
+          {% else %}<span class="badge-muted">Not approved</span>{% endif %}
+        </td>
+        <td data-label="Reserve" class="col-num">{{ (r.ReservePrice | money) if r.IsAuctionEligible and r.ReservePrice is not none else ("None" if r.IsAuctionEligible else "Not set") }}</td>
+        <td data-label="Actions" class="whitespace-nowrap">
+          <a href="{{ url_for('staff.vehicle_edit', vehicle_id=r.VehicleID) }}">Edit<span class="sr-only"> {{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</span></a>
+          {% if is_manager %}<a class="ml-3" href="{{ url_for('manager.eligibility', vehicle_id=r.VehicleID) }}">{{ "Approval" if r.IsAuctionEligible else "Approve" }}<span class="sr-only"> {{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</span></a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card mt-4">{{ ui.empty_state("No vehicles match this filter.", "Show all vehicles", url_for('staff.vehicle_list')) }}</div>
+{% endif %}
+<p class="mt-4 text-sm text-muted">Days on lot is counted from the date acquired; 60 days or more is shown in amber. Listed means the vehicle has a scheduled or active auction.</p>
+{% endblock %}

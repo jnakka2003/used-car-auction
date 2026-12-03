@@ -82,3 +82,61 @@ def app(db_settings):
 @pytest.fixture
 def client(app):
     return app.test_client()
+
+
+# ---- Shared helpers for screen tests ----------------------------------------
+
+def run_sql(conn, sql, params=None):
+    with conn.cursor() as cursor:
+        cursor.execute(sql, params)
+        return cursor.lastrowid
+
+
+def fetch_one(conn, sql, params=None):
+    with conn.cursor() as cursor:
+        cursor.execute(sql, params)
+        return cursor.fetchone()
+
+
+def fetch_all(conn, sql, params=None):
+    with conn.cursor() as cursor:
+        cursor.execute(sql, params)
+        return cursor.fetchall()
+
+
+def sign_in_as(client, kind, account_id):
+    """Sign in by setting the session (the login form itself is tested in test_auth.py)."""
+    with client.session_transaction() as session:
+        session["user_type"], session["user_id"] = kind, account_id
+
+
+@pytest.fixture
+def seeded(conn):
+    """The demo data from db/seed.sql (EmployeeIDs: 1 admin, 2 manager, 3-4 staff;
+    CustomerIDs: 1 Casey, 2 Jordan, 3 Riley (kiosk), 4 Pat (inactive))."""
+    run_sql_file(conn, "seed.sql")
+    return conn
+
+
+@pytest.fixture
+def as_staff(client, seeded):
+    sign_in_as(client, "employee", 3)
+    return client
+
+
+@pytest.fixture
+def as_manager(client, seeded):
+    sign_in_as(client, "employee", 2)
+    return client
+
+
+@pytest.fixture
+def as_admin(client, seeded):
+    sign_in_as(client, "employee", 1)
+    return client
+
+
+@pytest.fixture
+def as_customer(client, seeded):
+    sign_in_as(client, "customer", 1)
+    return client

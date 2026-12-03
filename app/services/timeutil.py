@@ -66,3 +66,8 @@ def parse_et_input(text):
     except (AttributeError, ValueError):
         return None
     return et_input_to_utc(local)
+
+
+def today_et():
+    """Today's date at the dealership (Railway's clock runs in UTC)."""
+    return datetime.now(timezone.utc).astimezone(APP_TZ).date()

@@ -42,10 +42,14 @@ def create_app(config_overrides=None):
     _init_csrf(app)
 
     from app.blueprints.auth import bp as auth_bp
+    from app.blueprints.manager import bp as manager_bp
     from app.blueprints.public import bp as public_bp
+    from app.blueprints.staff import bp as staff_bp
 
     app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(staff_bp)
+    app.register_blueprint(manager_bp)
 
     if app.debug or app.testing:
         from app.blueprints.dev import bp as dev_bp

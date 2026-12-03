@@ -31,3 +31,30 @@ def styleguide():
          "closes": datetime(2026, 11, 20, 17, 30)},
     ]
     return render_template("dev/styleguide.html", rows=sample_rows)
+
+
+DEMO_ACCOUNTS = {
+    "customer": ("customer", "SELECT CustomerID AS id FROM CUSTOMER WHERE EmailAddress = 'customer@demo.test'"),
+    "staff": ("employee", "SELECT EmployeeID AS id FROM EMPLOYEE WHERE WorkEmail = 'staff@demo.test'"),
+    "manager": ("employee", "SELECT EmployeeID AS id FROM EMPLOYEE WHERE WorkEmail = 'manager@demo.test'"),
+    "admin": ("employee", "SELECT EmployeeID AS id FROM EMPLOYEE WHERE WorkEmail = 'admin@demo.test'"),
+}
+
+
+@bp.get("/sign-in/<role>")
+def sign_in_as(role):
+    """Development only: sign in as a demo account without its password, for
+    checking screens in the browser. The dev blueprint never loads on Railway."""
+    from flask import abort, redirect, request
+
+    from app.auth import safe_next, start_session
+    from app.db import query_one
+
+    if role not in DEMO_ACCOUNTS:
+        abort(404)
+    kind, sql = DEMO_ACCOUNTS[role]
+    row = query_one(sql)
+    if not row:
+        abort(404)
+    start_session(kind, row["id"])
+    return redirect(safe_next(request.args.get("next"), "/"))

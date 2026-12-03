@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set name = vehicle.ModelYear ~ " " ~ vehicle.Make ~ " " ~ vehicle.Model %}
+{% block title %}Auction approval: {{ name }}{% endblock %}
+
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Vehicles", url_for("staff.vehicle_list")), ("Auction approval", None)]) }}{% endblock %}
+
+{% block content %}
+<div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="max-w-xl">
+    <h1>Approve {{ name }} for auction</h1>
+    <p class="mt-3 text-ink-2">An approved vehicle can be listed by sales staff. The reserve is the lowest final price you'll accept; customers never see it.</p>
+
+    <form method="post" class="ticks mt-8 p-5 sm:p-7" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ ui.error_summary(errors) }}
+      {{ ui.checkbox("IsAuctionEligible", "Approve this vehicle for auction", checked=eligible, error=errors.IsAuctionEligible) }}
+      {{ ui.field("ReservePrice", "Reserve price ($)", reserve_text, error=errors.ReservePrice, optional=True,
+                  help="Leave blank for no reserve: the highest bid wins whatever it is.", attrs={"inputmode": "decimal"}) }}
+      <div class="flex flex-wrap items-center gap-3">
+        <button class="btn-primary" type="submit" data-busy-label="Saving…">Save approval</button>
+        <a class="btn-link" href="{{ url_for('staff.vehicle_list') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <aside aria-labelledby="vehicle-facts">
+    <div class="border-t border-rule-2 pt-4">
+      <h2 id="vehicle-facts" class="text-lg">This vehicle</h2>
+      <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <dt class="text-muted">VIN</dt><dd class="num text-ink">{{ vehicle.VIN }}</dd>
+        <dt class="text-muted">Mileage</dt><dd class="text-ink"><span class="num">{{ vehicle.Mileage | number }}</span>&thinsp;<span class="u">mi</span></dd>
+        <dt class="text-muted">Condition</dt><dd class="text-ink">{{ vehicle.ConditionGrade }}</dd>
+        <dt class="text-muted">Days on lot</dt><dd class="num text-ink">{{ vehicle.DaysOnLot }}</dd>
+        <dt class="text-muted">Asking price</dt><dd class="num text-ink">{{ vehicle.AskingPrice | money }}</dd>
+        <dt class="text-muted">Buyers Guide</dt><dd class="text-ink">{% if vehicle.BuyersGuideURL %}<a href="{{ vehicle.BuyersGuideURL }}" rel="noopener">Open link</a>{% else %}<span class="text-warning">Missing</span>{% endif %}</dd>
+        <dt class="text-muted">Auction</dt><dd class="text-ink">{% if vehicle.OpenAuctionStatus %}{{ ui.badge(vehicle.OpenAuctionStatus) }}{% else %}None scheduled{% endif %}</dd>
+        {% if vehicle.IsAuctionEligible %}<dt class="text-muted">Approved by</dt><dd class="text-ink">{{ vehicle.ApprovedByName }}, {{ vehicle.EligibilityApprovedAt | et }}</dd>{% endif %}
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

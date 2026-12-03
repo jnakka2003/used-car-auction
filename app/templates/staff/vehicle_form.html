@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% set title = ("Edit " ~ existing.ModelYear ~ " " ~ existing.Make ~ " " ~ existing.Model) if existing else "Add a vehicle" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Vehicles", url_for("staff.vehicle_list")), (title, None)]) }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <h1>{{ title }}</h1>
+  <p class="mt-3 text-ink-2">{{ "Change the vehicle's details." if existing else "Enter the vehicle as it arrived on the lot." }} Approval for auction is set separately by the sales manager.</p>
+
+  <form method="post" class="ticks mt-8 p-5 sm:p-7" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ ui.error_summary(errors) }}
+    {{ ui.field("VIN", "VIN", form.VIN, error=errors.VIN, required=True, help="17 letters and digits, without I, O or Q.",
+                attrs={"maxlength": "17", "autocapitalize": "characters", "spellcheck": "false", "autocomplete": "off"}) }}
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {{ ui.field("Make", "Make", form.Make, error=errors.Make, required=True, attrs={"maxlength": "30"}) }}
+      {{ ui.field("Model", "Model", form.Model, error=errors.Model, required=True, attrs={"maxlength": "40"}) }}
+      {{ ui.field("ModelYear", "Model year", form.ModelYear, error=errors.ModelYear, required=True,
+                  attrs={"inputmode": "numeric", "maxlength": "4"}) }}
+      {{ ui.field("Mileage", "Mileage (miles)", form.Mileage, error=errors.Mileage, required=True,
+                  attrs={"inputmode": "numeric"}) }}
+      {{ ui.field("ExteriorColor", "Exterior color", form.ExteriorColor, error=errors.ExteriorColor, optional=True,
+                  attrs={"maxlength": "20"}) }}
+      {{ ui.select_field("ConditionGrade", "Condition grade", [("Excellent", "Excellent"), ("Good", "Good"), ("Fair", "Fair"), ("Poor", "Poor")],
+                         selected=form.ConditionGrade, error=errors.ConditionGrade, required=True) }}
+      {{ ui.field("DateAcquired", "Date acquired", form.DateAcquired, type="date", error=errors.DateAcquired, required=True) }}
+      {{ ui.field("AskingPrice", "Asking price ($)", form.AskingPrice, error=errors.AskingPrice, required=True,
+                  help="The regular fixed price.", attrs={"inputmode": "decimal"}) }}
+    </div>
+    {{ ui.field("BuyersGuideURL", "Buyers Guide link", form.BuyersGuideURL, type="url", error=errors.BuyersGuideURL,
+                optional=not (existing and existing.IsAuctionEligible),
+                help="The FTC Buyers Guide for this vehicle, starting with https://. Needed before it can be approved for auction.") }}
+    {{ ui.field("PhotoURL", "Photo link", form.PhotoURL, type="url", error=errors.PhotoURL, optional=True,
+                help="A photo of the vehicle, starting with https://. Customers see a placeholder without one.") }}
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn-primary" type="submit" data-busy-label="Saving…">Save vehicle</button>
+      <a class="btn-link" href="{{ url_for('staff.vehicle_list') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
