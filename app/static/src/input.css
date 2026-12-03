@@ -1,163 +1,205 @@
-/* Tailwind source. Build: .\scripts\build_css.ps1  (output: app/static/css/app.css)
-   Design tokens and component rules: docs/design-system.md */
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Vantage (by request) · redesign: restyle
+ * nav: kept (top bar, role links, no-JS menu under 768px) · signature: the live figures (current bid and time left set as measurements, the next auction to close inside corner ticks) · states: empty (home), error (403/404/500), form errors · vantage: steel, no point cloud (restyle keeps the layout)
+ * axes: dark/grotesk-sans/chromatic-lime · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H4 E4 S3 R4 V3 · weakest: S, a reality-capture theme on a car dealership; lime is held to the bid action, focus and live auctions, and every price, mileage and time left is set as a measured figure with its unit muted */
+/* Hallmark · dismissed F7 · the ten selectors are one status badge in its variants; each auction and bid status differs by fill, outline and its own text */
+/* Hallmark · answered F1 · the 404 line and the flash messages are pinned word for word by the test suite; apostrophes change in one app-wide copy pass with those tests, not page by page */
+
+/* Build: .\scripts\build_css.ps1  (output: app/static/css/app.css)
+   Tokens: tokens.css (Vantage + project status roles). Floor rules: base.css.
+   Design system: docs/design-system.md */
+@import "./tokens.css";
+@import "./base.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ---- Design tokens (design-system.md section 2.1) ---------------------- */
-:root {
-  --color-primary: #1e293b;
-  --color-on-primary: #ffffff;
-  --color-secondary: #334155;
-  --color-on-secondary: #ffffff;
-  --color-accent: #2563eb;          /* call to action: 5.2:1 with white */
-  --color-accent-hover: #1d4ed8;
-  --color-on-accent: #ffffff;
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-  --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
-  --color-muted: #e9edf1;
-  --color-muted-foreground: #475569;  /* 7.5:1 on white */
-  --color-border: #e2e8f0;
-  --color-success: #15803d;           /* Leading, Won, Sold */
-  --color-success-soft: #ecfdf3;
-  --color-warning: #b45309;           /* ending soon, Reserve Not Met */
-  --color-warning-soft: #fffbeb;
-  --color-danger: #dc2626;            /* Outbid, errors */
-  --color-danger-soft: #fef2f2;
-  --color-info: #2563eb;
-  --color-info-soft: #eff6ff;
-  --color-ring: #2563eb;
-}
-
-/* ---- Base --------------------------------------------------------------- */
+/* ---- Base: Vantage type voice ------------------------------------------ */
 @layer base {
-  html {
-    @apply bg-background text-foreground antialiased;
-    font-size: 16px;
-  }
+  html, body { overflow-x: clip; }
   body {
-    @apply font-sans leading-normal;
+    background: var(--color-paper);
+    color: var(--color-ink-2);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--weight-body);
+    font-variation-settings: "SHRP" 0;
+    line-height: 1.6;
   }
   h1, h2, h3, h4 {
-    @apply font-heading text-primary;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.05;
+    overflow-wrap: break-word;
+    min-width: 0;
+    text-wrap: balance;
   }
-  h1 { @apply text-2xl font-semibold sm:text-3xl; }
-  h2 { @apply text-xl font-semibold; }
-  h3 { @apply text-lg font-semibold; }
-  a {
-    @apply text-accent underline-offset-2 hover:underline;
-  }
-  /* Visible keyboard focus on everything (design-system.md section 6) */
-  :focus-visible {
-    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
-  }
-  [x-cloak] { display: none; }
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.4rem; }
+  h3 { font-size: 1.125rem; font-weight: var(--weight-ui); letter-spacing: -0.01em; line-height: 1.25; }
+  @media (min-width: 640px) { h1 { font-size: 2.125rem; } }
+  /* Running links: ink with a visible underline (never colour alone). */
+  a { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-muted); text-underline-offset: 0.2em; }
+  a:hover { text-decoration-color: var(--color-ink); }
+  a:active { color: var(--color-ink-2); }
+  label, button, input, select, textarea, th, dt, nav { font-weight: var(--weight-ui); }
+  strong, b { font-weight: 500; color: var(--color-ink); }
 }
 
 /* ---- Components (design-system.md section 5) ---------------------------- */
 @layer components {
-  .container-page { @apply mx-auto w-full max-w-page px-4; }
+  .container-page { margin-inline: auto; width: 100%; max-width: 72rem; padding-inline: var(--space-md); }
 
-  /* Prices, bids, mileage, countdown: digits don't jump as they change */
-  .num { font-variant-numeric: tabular-nums; }
+  /* Measurements: tabular Geologica, the unit a step smaller in muted. */
+  .num { font-variant-numeric: tabular-nums; font-weight: var(--weight-ui); }
+  .u { color: var(--color-muted); font-size: 0.75em; font-weight: var(--weight-ui); }
 
-  .card { @apply rounded-lg border border-border bg-card text-card-foreground shadow-sm; }
+  .card {
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-card);
+    color: var(--color-ink-2);
+  }
 
-  /* Buttons: at least 44px tall */
+  /* Vantage frame: hairline corner ticks only. */
+  .ticks { position: relative; }
+  .ticks::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    border: var(--rule-hair) solid var(--color-muted);
+    -webkit-mask: conic-gradient(at var(--tick) var(--tick), transparent 75%, var(--color-ink) 0) 0 0 / calc(100% - var(--tick)) calc(100% - var(--tick));
+    mask: conic-gradient(at var(--tick) var(--tick), transparent 75%, var(--color-ink) 0) 0 0 / calc(100% - var(--tick)) calc(100% - var(--tick));
+  }
+
+  /* Buttons: pills, 44px (project rule), all eight states. */
   .btn {
-    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md
-           px-4 py-2 text-base font-semibold no-underline transition-colors duration-150
-           hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+    min-height: 44px; padding: 0 var(--space-lg);
+    border: var(--rule-hair) solid transparent; border-radius: var(--radius-pill);
+    font: var(--weight-ui) var(--text-md)/1 var(--font-body);
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
   }
-  .btn-primary   { @apply btn bg-accent text-on-accent hover:bg-accent-hover; }
-  .btn-secondary { @apply btn border border-secondary bg-card text-secondary hover:bg-muted; }
-  .btn-danger    { @apply btn bg-danger text-white hover:brightness-95; }
-  .btn-link      { @apply btn px-2 text-accent hover:underline; }
+  .btn:hover { text-decoration: none; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { @apply btn; background: var(--color-accent); color: var(--color-accent-ink); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-accent-hi); }
+  .btn-secondary { @apply btn; background: transparent; color: var(--color-ink); border-color: var(--color-field); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-paper-3); border-color: var(--color-ink-2); }
+  .btn-danger { @apply btn; background: transparent; color: var(--color-error); border-color: var(--color-error); }
+  .btn-danger:hover:not(:disabled) { background: var(--color-error-soft); }
+  .btn-link { @apply btn; padding: 0 var(--space-xs); background: transparent; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-muted); text-underline-offset: 0.2em; }
+  .btn-link:hover { text-decoration: underline; text-decoration-color: var(--color-ink); }
 
-  /* Form fields */
-  .field         { @apply mb-5; }
-  .label         { @apply mb-1 block font-semibold text-foreground; }
-  .label-optional { @apply font-normal text-muted-foreground; }
-  .help-text     { @apply mb-2 text-sm text-muted-foreground; }
+  /* Form fields: paper-2 wells, constant 1px edge at 3:1+, outline focus. */
+  .field         { margin-bottom: var(--space-lg); }
+  .label         { display: block; margin-bottom: var(--space-2xs); color: var(--color-ink); font-weight: var(--weight-ui); }
+  .label-optional { color: var(--color-muted); font-weight: var(--weight-body); }
+  .help-text     { margin-bottom: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); }
   .input {
-    @apply block min-h-[44px] w-full rounded-lg border border-slate-500 bg-card px-3 py-2
-           text-base text-foreground placeholder:text-slate-500
-           focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring;
+    display: block; width: 100%; min-height: 44px; padding: var(--space-xs) var(--space-sm);
+    background: var(--color-paper-2); color: var(--color-ink);
+    border: var(--rule-hair) solid var(--color-field); border-radius: var(--radius-card);
+    font: var(--weight-ui) var(--text-md)/1.4 var(--font-body);
+    transition: border-color var(--dur-micro) var(--ease-out);
   }
-  .input-error   { @apply border-danger focus:ring-danger; }
-  .field-error   { @apply mt-1 flex items-start gap-1 text-sm font-semibold text-danger; }
-  .checkbox      { @apply mt-1 h-5 w-5 shrink-0 cursor-pointer accent-accent; }
+  .input::placeholder { color: var(--color-muted); }
+  .input:hover:not(:disabled) { border-color: var(--color-ink-2); }
+  .input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+  .input:disabled { opacity: 0.55; cursor: not-allowed; }
+  .input-error   { border-color: var(--color-error); }
+  .field-error   { display: flex; align-items: flex-start; gap: var(--space-2xs); margin-top: var(--space-2xs); min-height: 1lh; color: var(--color-error); font-size: var(--text-sm); font-weight: var(--weight-ui); }
+  .checkbox      { flex-shrink: 0; width: 20px; height: 20px; margin-top: var(--space-2xs); cursor: pointer; accent-color: var(--color-accent); }
+  .checkbox:disabled { opacity: 0.55; cursor: not-allowed; }
 
-  /* Alerts (flash messages) */
-  .alert         { @apply flex items-start gap-3 rounded-lg border-l-4 p-4; }
-  .alert-success { @apply alert border-success bg-success-soft; }
-  .alert-info    { @apply alert border-info bg-info-soft; }
-  .alert-warning { @apply alert border-warning bg-warning-soft; }
-  .alert-error   { @apply alert border-danger bg-danger-soft; }
+  /* Alerts: tinted well, hairline in the status colour, icon + text. */
+  .alert { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-md); border: var(--rule-hair) solid; border-radius: var(--radius-card); color: var(--color-ink); }
+  .alert-success { @apply alert; background: var(--color-success-soft); border-color: var(--color-success); }
+  .alert-info    { @apply alert; background: var(--color-info-soft); border-color: var(--color-info); }
+  .alert-warning { @apply alert; background: var(--color-warning-soft); border-color: var(--color-warning); }
+  .alert-error   { @apply alert; background: var(--color-error-soft); border-color: var(--color-error); }
+  .alert a { color: var(--color-ink); }
 
-  /* Status badges: always text plus color, never color alone */
+  /* Status badges: text plus colour, never colour alone. */
   .badge {
-    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5
-           text-sm font-semibold;
+    display: inline-flex; align-items: center; gap: var(--space-2xs); white-space: nowrap;
+    padding: var(--space-3xs) var(--space-sm); border: var(--rule-hair) solid transparent; border-radius: var(--radius-pill);
+    font-size: var(--text-sm); font-weight: var(--weight-ui); line-height: 1.4;
   }
-  .badge-solid-accent    { @apply badge bg-accent text-on-accent; }
-  .badge-solid-success   { @apply badge bg-success text-white; }
-  .badge-solid-warning   { @apply badge bg-warning text-white; }
-  .badge-solid-danger    { @apply badge bg-danger text-white; }
-  .badge-solid-secondary { @apply badge bg-secondary text-on-secondary; }
-  .badge-outline-info    { @apply badge border border-info bg-info-soft text-info; }
-  .badge-outline-warning { @apply badge border border-warning bg-warning-soft text-warning; }
-  .badge-muted           { @apply badge bg-muted text-muted-foreground; }
-  .badge-struck          { @apply badge bg-muted text-muted-foreground line-through; }
+  .badge-solid-success   { @apply badge; background: var(--color-success); color: var(--color-on-status); }
+  .badge-solid-warning   { @apply badge; background: var(--color-warning); color: var(--color-on-status); }
+  .badge-solid-danger    { @apply badge; background: var(--color-error); color: var(--color-on-status); }
+  .badge-outline-accent  { @apply badge; border-color: var(--color-accent); color: var(--color-accent); }
+  .badge-outline-info    { @apply badge; border-color: var(--color-info); color: var(--color-info); }
+  .badge-outline-warning { @apply badge; border-color: var(--color-warning); color: var(--color-warning); }
+  .badge-neutral         { @apply badge; background: var(--color-paper-3); border-color: var(--color-rule-2); color: var(--color-ink); }
+  .badge-muted           { @apply badge; background: var(--color-paper-3); color: var(--color-ink-2); }
+  .badge-struck          { @apply badge; background: var(--color-paper-3); color: var(--color-ink-2); text-decoration: line-through; }
 
-  /* Data tables */
-  .table-wrap { @apply overflow-x-auto rounded-lg border border-border bg-card; }
-  .table      { @apply w-full border-collapse text-left text-base; }
-  .table caption { @apply px-4 py-3 text-left text-sm text-muted-foreground; }
+  /* Data tables: horizontal rules only, no outer box, sentence-case heads. */
+  .table-wrap { overflow-x: auto; }
+  .table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-md); }
+  .table caption { padding: var(--space-xs) 0 var(--space-sm); text-align: left; color: var(--color-muted); font-size: var(--text-sm); }
   .table thead th {
-    @apply sticky top-0 whitespace-nowrap bg-muted px-4 py-3 text-sm font-semibold text-secondary;
+    position: sticky; top: 0; z-index: var(--z-raised);
+    padding: var(--space-sm); white-space: nowrap;
+    background: var(--color-paper); color: var(--color-muted);
+    border-bottom: var(--rule-hair) solid var(--color-rule-2);
+    font-size: var(--text-sm); font-weight: var(--weight-ui);
   }
-  .table tbody td { @apply border-t border-border px-4 py-3 align-top; }
-  .table tbody tr:nth-child(even) { @apply bg-slate-50; }
-  .table .col-num { @apply num whitespace-nowrap text-right; }
+  .table tbody td { padding: var(--space-sm); vertical-align: top; color: var(--color-ink); font-weight: var(--weight-ui); border-top: var(--rule-hair) solid var(--color-rule); }
+  .table tbody tr:first-child td { border-top: 0; }
+  .table .col-num { @apply num; white-space: nowrap; text-align: right; }
 
-  /* Below 640px, a .table-stack table becomes labeled cards */
+  /* Below 640px, a .table-stack table becomes labeled blocks (F25). */
   @media (max-width: 639px) {
-    .table-stack thead { @apply sr-only; }
-    .table-stack tbody tr { @apply block border-t border-border px-4 py-2; }
-    .table-stack tbody td { @apply flex justify-between gap-4 border-0 px-0 py-1 text-right; }
-    .table-stack tbody td::before {
-      content: attr(data-label);
-      @apply text-left font-semibold text-secondary;
-    }
-    .table-stack .col-num { @apply text-right; }
+    .table-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .table-stack tbody tr { display: block; padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule-2); }
+    .table-stack tbody tr:first-child { border-top: 0; }
+    .table-stack tbody td { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-2xs) 0; border: 0; text-align: right; }
+    .table-stack tbody td::before { content: attr(data-label); text-align: left; color: var(--color-muted); font-size: var(--text-sm); }
   }
 
-  .breadcrumbs { @apply mb-4 flex flex-wrap items-center gap-1 text-sm text-muted-foreground; }
-  .empty-state { @apply px-4 py-10 text-center text-muted-foreground; }
+  .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); margin-bottom: var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
+  .empty-state { padding: var(--space-xl) var(--space-md); text-align: center; color: var(--color-muted); }
 
-  /* Navigation */
+  /* A row of facts separated by hairlines, never middle dots (gate 63). */
+  /* Every item carries a left hairline; the row is shifted left and clipped so the
+     hairline of whichever item starts a line (first, or after a wrap) is hidden. */
+  .meta-row { display: flex; flex-wrap: wrap; row-gap: var(--space-3xs); margin-left: calc(-1 * var(--space-sm) - var(--rule-hair)); clip-path: inset(0 0 0 calc(var(--space-sm) + var(--rule-hair))); color: var(--color-muted); font-size: var(--text-sm); }
+  .meta-row > li { padding-inline: var(--space-sm); border-left: var(--rule-hair) solid var(--color-rule-2); }
+
+  /* Navigation: ink-2 links, state by colour and a soft surface. */
   .nav-link {
-    @apply flex min-h-[44px] items-center rounded-md px-3 font-semibold text-on-primary no-underline
-           hover:bg-white/10 hover:no-underline;
+    display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-sm);
+    border-radius: var(--radius-pill); color: var(--color-ink-2); font-weight: var(--weight-ui); text-decoration: none;
+    transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
   }
-  .nav-link[aria-current="page"] { @apply underline decoration-2 underline-offset-8; }
-}
+  .nav-link:hover { background: var(--color-paper-3); color: var(--color-ink); text-decoration: none; }
+  .nav-link:active { background: var(--color-rule); }
+  .nav-link[aria-current="page"] { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 2px; text-underline-offset: 0.5em; }
 
-/* ---- Motion and print -------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  /* Linked cards: one hover signal, on the container's edge. */
+  .card-link { transition: border-color var(--dur-micro) var(--ease-out); }
+  .card-link:hover { border-color: var(--color-muted); }
+  .card-link:active { border-color: var(--color-ink-2); }
+
+  /* Icon-only controls (dismiss): 44px target. */
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: calc(var(--space-xs) * -1);
+    border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-out);
   }
+  .icon-btn:hover { background: var(--color-paper-3); color: var(--color-ink); }
+  .icon-btn:active { background: var(--color-rule); }
 }
 
 @media print {
   header, footer, nav, .no-print { display: none !important; }
-  body { background: #fff; }
-  .table-wrap { overflow: visible; border: 0; }
+  .table-wrap { overflow: visible; }
   .table thead th { position: static; }
 }

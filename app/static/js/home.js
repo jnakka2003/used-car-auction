@@ -35,7 +35,7 @@
       var left = Math.max(0, t.seconds - elapsed);
       t.text.textContent = timeLeft(left);
       if (left < 3600) {
-        t.el.classList.remove("text-muted-foreground");
+        t.el.classList.remove("text-muted");
         t.el.classList.add("text-warning");
       }
     });

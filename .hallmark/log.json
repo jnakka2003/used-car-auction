@@ -1,0 +1,24 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "app",
+  "theme": "vantage",
+  "axes": "dark/grotesk-sans/chromatic-lime",
+  "shape": "app screen",
+  "nav": "kept: top bar, role links, no-JS menu",
+  "footer": "kept: one line",
+  "hero": "kept (restyle)",
+  "imagery": "placeholder only (PhotoURL empty)",
+  "photos": [],
+  "signature": "live figures as measurements; next auction to close in corner ticks",
+  "sections": [
+   "/",
+   "/dev/styleguide",
+   "403/404/500"
+  ],
+  "waived": [],
+  "prompt": "dealership auction app: readable data tables, forms, mobile-friendly bid panel",
+  "date": "2026-12-03"
+ }
+]

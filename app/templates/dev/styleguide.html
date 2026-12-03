@@ -1,37 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Style guide{% endblock %}
+{% block description %}Development-only style guide showing every shared component of the Used Car Auction design system.{% endblock %}
 
 {% block breadcrumbs %}{{ ui.breadcrumbs([("Home", "/"), ("Developer", None), ("Style guide", None)]) }}{% endblock %}
 
 {% block content %}
 <h1>Style guide</h1>
-<p class="mt-2 max-w-prose text-muted-foreground">Every shared component from docs/design-system.md. This page exists only in development.</p>
+<p class="mt-2 max-w-prose text-ink-2">Every shared component from docs/design-system.md, in the Vantage theme. This page exists only in development.</p>
 
-<section class="mt-8" aria-labelledby="sg-colors">
+<section class="mt-10" aria-labelledby="sg-colors">
   <h2 id="sg-colors">Colors</h2>
-  <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-    {% for name, cls in [("Primary", "bg-primary"), ("Secondary", "bg-secondary"), ("Accent / CTA", "bg-accent"),
-                         ("Success", "bg-success"), ("Warning", "bg-warning"), ("Danger", "bg-danger"),
-                         ("Muted", "bg-muted"), ("Background", "bg-background")] %}
-    <li class="card overflow-hidden"><div class="{{ cls }} h-12 border-b border-border"></div><p class="px-3 py-2 text-sm font-semibold">{{ name }}</p></li>
+  <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {% for name, role, cls in [
+      ("Paper", "page background", "bg-paper"), ("Paper 2", "cards, wells", "bg-paper-2"),
+      ("Ink", "headings, data", "bg-ink"), ("Lime", "primary action, focus, live", "bg-accent"),
+      ("Green", "Leading, Won, Sold", "bg-success"), ("Amber", "ending soon, reserve not met", "bg-warning"),
+      ("Red", "Outbid, errors", "bg-danger"), ("Steel blue", "Scheduled, info", "bg-info")] %}
+    <li class="card overflow-hidden"><div class="{{ cls }} h-12 border-b border-rule" aria-hidden="true"></div>
+      <p class="px-3 pt-2 text-sm text-ink">{{ name }}</p><p class="px-3 pb-2 text-sm text-muted">{{ role }}</p></li>
     {% endfor %}
   </ul>
 </section>
 
-<section class="mt-8" aria-labelledby="sg-type">
+<section class="mt-10" aria-labelledby="sg-type">
   <h2 id="sg-type">Typography</h2>
-  <div class="card mt-3 space-y-2 p-4">
-    <p class="font-heading text-3xl font-semibold text-primary">Lexend heading 30px</p>
-    <p class="font-heading text-xl font-semibold text-primary">Section heading 20px</p>
-    <p>Source Sans 3 body text at 16px with a line height of 1.5. Prices use tabular digits:</p>
-    <p class="num text-2xl font-semibold">{{ 12500 | money }} · {{ 9999.5 | money }} · {{ 48200 | number }} mi</p>
-    <p class="text-sm text-muted-foreground">Helper text, 14px. Time: {{ rows[0].closes | et }} · with seconds: {{ rows[0].closes | et(seconds=True) }}</p>
+  <div class="card mt-4 space-y-3 p-5">
+    <p class="font-display text-[2rem] font-light leading-none tracking-[-0.035em] text-ink">Geologica 300, sharpened</p>
+    <p class="font-display text-xl text-ink">Section heading, 22px</p>
+    <p class="max-w-prose">Geologica 300 body text at 17px with a line height of 1.6. Labels, data and controls use weight 400. Figures are tabular with the unit a step smaller:</p>
+    <ul class="meta-row text-base">
+      <li class="num text-xl text-ink">{{ 12500 | money }}</li>
+      <li class="num text-xl text-ink">{{ 9999.5 | money }}</li>
+      <li class="text-xl"><span class="num text-ink">{{ 48200 | number }}</span>&thinsp;<span class="u">mi</span></li>
+    </ul>
+    <p class="text-sm text-muted">Helper text, 14px. Time: {{ rows[0].closes | et }}, with seconds: {{ rows[0].closes | et(seconds=True) }}</p>
   </div>
 </section>
 
-<section class="mt-8" aria-labelledby="sg-buttons">
+<section class="mt-10" aria-labelledby="sg-buttons">
   <h2 id="sg-buttons">Buttons</h2>
-  <div class="mt-3 flex flex-wrap gap-2">
+  <div class="mt-4 flex flex-wrap gap-2">
     <button class="btn-primary" type="button">Place bid</button>
     <button class="btn-secondary" type="button">Clear filters</button>
     <button class="btn-danger" type="button">Cancel auction</button>
@@ -40,26 +48,26 @@
   </div>
 </section>
 
-<section class="mt-8" aria-labelledby="sg-badges">
+<section class="mt-10" aria-labelledby="sg-badges">
   <h2 id="sg-badges">Status badges</h2>
-  <p class="mt-2 text-sm text-muted-foreground">Auction status</p>
+  <p class="mt-3 text-sm text-muted">Auction status</p>
   <div class="mt-1 flex flex-wrap gap-2">
     {% for s in ["Scheduled", "Active", "Closed", "Sold", "No Qualifying Bid", "Cancelled"] %}{{ ui.badge(s) }}{% endfor %}
   </div>
-  <p class="mt-3 text-sm text-muted-foreground">Bid status</p>
+  <p class="mt-3 text-sm text-muted">Bid status</p>
   <div class="mt-1 flex flex-wrap gap-2">
     {{ ui.badge("Leading", "You're the high bidder") }}{{ ui.badge("Outbid", "You've been outbid") }}
     {% for s in ["Won", "Reserve Not Met", "Declined", "Second Chance"] %}{{ ui.badge(s) }}{% endfor %}
   </div>
 </section>
 
-<section class="mt-8" aria-labelledby="sg-forms">
+<section class="mt-10" aria-labelledby="sg-forms">
   <h2 id="sg-forms">Form fields</h2>
-  <form class="card mt-3 max-w-xl p-4 sm:p-6" onsubmit="return false" novalidate>
+  <form class="ticks mt-4 max-w-xl p-5 sm:p-7" onsubmit="return false" novalidate>
     {{ ui.error_summary({"EmailAddress": "Enter an email address like name@example.com."}) }}
-    {{ ui.field("FirstName", "First name", "Casey", required=True) }}
+    {{ ui.field("FirstName", "First name", "Casey", required=True, attrs={"autocomplete": "given-name"}) }}
     {{ ui.field("EmailAddress", "Email address", "casey@", type="email", required=True,
-                error="Enter an email address like name@example.com.") }}
+                error="Enter an email address like name@example.com.", attrs={"autocomplete": "email"}) }}
     {{ ui.field("BidAmount", "Your bid", "12600.00", help="Minimum next bid: $12,600.00",
                 attrs={"inputmode": "decimal"}) }}
     {{ ui.field("ExteriorColor", "Exterior color", optional=True) }}
@@ -72,44 +80,47 @@
   </form>
 </section>
 
-<section class="mt-8" aria-labelledby="sg-table">
-  <h2 id="sg-table">Data table (stacks into cards below 640px)</h2>
-  <div class="table-wrap mt-3">
+<section class="mt-10" aria-labelledby="sg-table">
+  <h2 id="sg-table">Data table (stacks into labeled rows below 640px)</h2>
+  <div class="table-wrap mt-4">
     <table class="table table-stack">
-      <caption>Completed auctions · sample data</caption>
+      <caption>Completed auctions, sample data</caption>
       <thead><tr><th scope="col">Auction</th><th scope="col">Vehicle</th><th scope="col">Status</th>
         <th scope="col" class="col-num">Starting</th><th scope="col" class="col-num">High bid</th><th scope="col">Closes</th></tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
-          <td data-label="Auction">#{{ r.id }}</td>
-          <td data-label="Vehicle">{{ r.vehicle }}</td>
+          <td data-label="Auction" class="num">#{{ r.id }}</td>
+          <td data-label="Vehicle" class="min-w-[10rem]">{{ r.vehicle }}</td>
           <td data-label="Status">{{ ui.badge(r.status) }}</td>
           <td data-label="Starting" class="col-num">{{ r.start | money }}</td>
           <td data-label="High bid" class="col-num">{{ r.high | money }}</td>
-          <td data-label="Closes">{{ r.closes | et }}</td>
+          <td data-label="Closes" class="whitespace-nowrap">{{ r.closes | et }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  <div class="table-wrap mt-4"><table class="table"><tbody><tr><td>{{ ui.empty_state("No auctions match these filters.", "Clear filters", "#") }}</td></tr></tbody></table></div>
+  <div class="card mt-5">{{ ui.empty_state("No auctions match these filters.", "Clear filters", "#") }}</div>
 </section>
 
-<section class="mt-8" aria-labelledby="sg-card">
+<section class="mt-10" aria-labelledby="sg-card">
   <h2 id="sg-card">Auction card</h2>
-  <ul class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <li class="card overflow-hidden">
-      <a href="#" class="block text-foreground no-underline hover:no-underline">
-        <img src="{{ url_for('static', filename='img/placeholder-car.svg') }}" alt="2019 Honda Accord EX, photo not available yet" class="aspect-video w-full object-cover" width="320" height="180">
+  <ul class="mt-4 grid gap-5 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))]">
+    <li class="card card-link overflow-hidden">
+      <a href="#" class="block text-ink no-underline hover:no-underline">
+        <div class="relative">
+          <img src="{{ url_for('static', filename='img/placeholder-car.svg') }}" alt="2019 Honda Accord EX, photo not available yet" class="aspect-video w-full object-cover" width="320" height="180">
+          <span class="absolute bottom-3 left-3 badge-solid-warning">Ending soon</span>
+        </div>
         <div class="p-4">
           <div class="flex items-start justify-between gap-2">
-            <h3 class="text-lg">2019 Honda Accord EX</h3>{{ ui.badge("Active") }}
+            <h3>2019 Honda Accord EX</h3>{{ ui.badge("Active") }}
           </div>
-          <p class="text-sm text-muted-foreground"><span class="num">{{ 48200 | number }}</span> mi · Good condition</p>
-          <p class="mt-3 text-sm text-muted-foreground">Current bid</p>
-          <p class="num font-heading text-2xl font-semibold text-primary">{{ 15200 | money }}</p>
-          <p class="mt-2 flex items-center gap-1 text-sm text-warning">{{ ui.icon("clock", "h-4 w-4") }}<span class="num">Ends in 0d 00:42:10</span></p>
+          <ul class="meta-row mt-1"><li><span class="num">{{ 48200 | number }}</span>&thinsp;<span class="u">mi</span></li><li>Good condition</li></ul>
+          <p class="mt-4 text-sm text-muted">Current bid</p>
+          <p class="num font-display text-2xl text-ink">{{ 15200 | money }}</p>
+          <p class="mt-3 flex items-center gap-1 border-t border-rule pt-3 text-sm text-warning">{{ ui.icon("clock", "h-4 w-4") }}<span class="num">42m 10s</span></p>
         </div>
       </a>
     </li>

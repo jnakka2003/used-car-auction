@@ -21,8 +21,8 @@
 {#- Status badges: one style per AuctionStatus and BidStatus (design-system.md 2.2). -#}
 {% set BADGE_CLASSES = {
   "Scheduled": "badge-outline-info",
-  "Active": "badge-solid-accent",
-  "Closed": "badge-solid-secondary",
+  "Active": "badge-outline-accent",
+  "Closed": "badge-neutral",
   "Sold": "badge-solid-success",
   "No Qualifying Bid": "badge-outline-warning",
   "Cancelled": "badge-struck",
@@ -53,7 +53,7 @@
   <span class="{{ ALERT_ICON_COLORS[category] }}">{{ icon(ALERT_ICONS[category], "h-6 w-6") }}</span>
   <p class="flex-1">{{ message }}</p>
   {% if dismissible %}
-  <button type="button" class="-m-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-white/60" data-dismiss-alert aria-label="Dismiss message">{{ icon("x-mark") }}</button>
+  <button type="button" class="icon-btn" data-dismiss-alert aria-label="Dismiss message">{{ icon("x-mark") }}</button>
   {% endif %}
 </div>
 {%- endmacro %}
@@ -109,7 +109,7 @@
 <div class="alert-error mb-6" role="alert" tabindex="-1" id="error-summary">
   <span class="text-danger">{{ icon("exclamation-circle", "h-6 w-6") }}</span>
   <div>
-    <p class="font-semibold">Please fix {{ "this problem" if errors|length == 1 else "these " ~ errors|length ~ " problems" }}:</p>
+    <p class="text-ink">Please fix {{ "this problem" if errors|length == 1 else "these " ~ errors|length ~ " problems" }}:</p>
     <ul class="mt-1 list-disc pl-5">
       {% for name, message in errors.items() %}
       <li><a href="#{{ name }}">{{ message }}</a></li>
@@ -126,7 +126,7 @@
   <ol class="breadcrumbs">
     {% for label, url in items %}
     <li class="flex items-center gap-1">
-      {% if loop.last %}<span aria-current="page" class="text-foreground">{{ label }}</span>
+      {% if loop.last %}<span aria-current="page" class="text-ink">{{ label }}</span>
       {% else %}{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span>{{ label }}</span>{% endif %}{{ icon("chevron-right", "h-4 w-4") }}{% endif %}
     </li>
     {% endfor %}
