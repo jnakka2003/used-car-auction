@@ -26,8 +26,8 @@
 </ul>
 {%- endmacro %}
 
-{% macro countdown(seconds) -%}
-<p class="flex items-center gap-1 text-sm {{ 'text-danger' if seconds < 300 else ('text-warning' if seconds < 3600 else 'text-muted') }}" data-countdown data-seconds-left="{{ seconds }}">
+{% macro countdown(seconds, close_utc=None) -%}
+<p class="flex items-center gap-1 text-sm {{ 'text-danger' if seconds < 300 else ('text-warning' if seconds < 3600 else 'text-muted') }}" data-countdown data-seconds-left="{{ seconds }}"{% if close_utc %} data-close-utc="{{ close_utc.strftime('%Y-%m-%dT%H:%M:%S') }}Z"{% endif %}>
   {{ ui.icon("clock", "h-4 w-4") }}<span class="num"><span class="sr-only">Time left: </span><span data-countdown-text>{{ seconds | time_left }}</span></span>
 </p>
 {%- endmacro %}

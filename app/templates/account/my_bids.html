@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My bids{% endblock %}
+
+{# Standing labels: the bid status in the bidder's own words; the badge colour follows it (green, red, amber). #}
+{% set STANDING_LABELS = {
+  "Leading": "You're the high bidder", "Outbid": "Outbid", "Won": "You won",
+  "Reserve Not Met": "Reserve not met", "Declined": "Declined", "Second Chance": "Second chance offer",
+} %}
+
+{% block content %}
+<h1>My bids</h1>
+<p class="mt-2 text-ink-2">Every auction you have bid on, live ones first. Open an auction to bid again.</p>
+
+{% if rows %}
+<div class="table-wrap mt-6">
+  <table class="table table-stack">
+    <caption>{{ rows | length }} {{ "auction" if rows | length == 1 else "auctions" }}, live ones ending soonest first</caption>
+    <thead><tr>
+      <th scope="col">Vehicle</th>
+      <th scope="col" class="col-num">My highest bid</th>
+      <th scope="col">Standing</th>
+      <th scope="col" class="col-num">Current high bid</th>
+      <th scope="col">Auction</th>
+      <th scope="col">Closes or closed</th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      {% set live = r.AuctionStatus == "Active" %}
+      <tr>
+        <td data-label="Vehicle" class="sm:min-w-[11rem]"><a href="{{ url_for('public.auction_detail', auction_id=r.AuctionID) }}">{{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</a></td>
+        <td data-label="My highest bid" class="col-num">{{ r.MyHighest | money }}</td>
+        <td data-label="Standing">{{ ui.badge(r.Standing, STANDING_LABELS.get(r.Standing)) }}</td>
+        <td data-label="Current high bid" class="col-num">{{ (r.FinalPrice if r.AuctionStatus == "Sold" else r.CurrentHighBid) | money }}</td>
+        <td data-label="Auction">{{ ui.badge(r.AuctionStatus, "Live" if live else None) }}</td>
+        <td data-label="Closes or closed" class="sm:whitespace-nowrap">
+          <span>{% if live %}{{ r.CloseDateTime | et }}<span class="block text-sm text-muted"><span class="num">{{ r.SecondsLeft | time_left }}</span> left</span>
+          {% else %}{{ (r.ClosedAt or r.CloseDateTime) | et }}{% endif %}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card mt-6">{{ ui.empty_state("You haven't bid yet.", "Browse live auctions", url_for('public.auction_list')) }}</div>
+{% endif %}
+{% endblock %}

@@ -42,6 +42,8 @@ def create_app(config_overrides=None):
     _init_csrf(app)
     scheduler.init_app(app)
 
+    from app.blueprints.account import bp as account_bp
+    from app.blueprints.api import bp as api_bp
     from app.blueprints.auth import bp as auth_bp
     from app.blueprints.manager import bp as manager_bp
     from app.blueprints.public import bp as public_bp
@@ -51,6 +53,8 @@ def create_app(config_overrides=None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(staff_bp)
     app.register_blueprint(manager_bp)
+    app.register_blueprint(account_bp)
+    app.register_blueprint(api_bp)
 
     if app.debug or app.testing:
         from app.blueprints.dev import bp as dev_bp

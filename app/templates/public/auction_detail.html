@@ -29,20 +29,27 @@
 
   {# ---- The bid panel (4.0 Process Bids, UR-3 to UR-5) #}
   <aside aria-labelledby="panel-title" class="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-4 lg:self-start" id="bid">
-    <div class="bid-panel ticks p-5{% if outbid %} bid-panel-outbid{% endif %}" id="bid-panel">
+    <div class="bid-panel ticks p-5{% if outbid %} bid-panel-outbid{% endif %}" id="bid-panel"
+         data-status-url="{{ url_for('api.auction_status', auction_id=a.AuctionID) }}" data-status="{{ a.Status }}"
+         data-standing="{{ viewer.BidStatus if viewer and a.Status == 'Active' else '' }}" data-high="{{ '%.2f' | format(a.CurrentHighBid) if a.CurrentHighBid is not none else '' }}">
       <h2 id="panel-title" class="sr-only">Bidding</h2>
       {# A rejected bid on an auction that is no longer open (R3, R4) still says why. #}
       {% if bid_error and a.Status != "Active" %}<div class="mb-4">{{ ui.alert("error", bid_error, dismissible=False) }}</div>{% endif %}
       {% if a.Status == "Active" %}
+        {# The standing badge; auction.js swaps it live when a poll shows a change (docs/04 7.5). #}
+        <div id="standing">
         {% if leading %}<p class="mb-4">{{ ui.badge("Leading", "You're the high bidder") }}</p>
         {% elif outbid %}<p class="mb-4">{{ ui.badge("Outbid", "You've been outbid") }}</p>{% endif %}
-        <p class="text-sm text-muted">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
-        <p class="price-figure num font-display text-[2.5rem] font-light leading-none text-ink{% if flash_price %} flash-once{% endif %}">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
-        <p class="mt-2 text-sm text-muted">{{ "No bids yet" if a.BidCount == 0 else (a.BidCount ~ (" bid" if a.BidCount == 1 else " bids")) }}</p>
+        </div>
+        <p class="text-sm text-muted" data-live="price-label">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
+        <p class="price-figure num font-display text-[2.5rem] font-light leading-none text-ink{% if flash_price %} flash-once{% endif %}" data-live="price">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
+        <p class="mt-2 text-sm text-muted" data-live="bid-count">{{ "No bids yet" if a.BidCount == 0 else (a.BidCount ~ (" bid" if a.BidCount == 1 else " bids")) }}</p>
         <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-rule pt-4">
-          <div><dt class="text-sm text-muted">Minimum next bid</dt><dd class="num text-lg text-ink">{{ a.MinNextBid | money }}</dd></div>
-          <div><dt class="text-sm text-muted">Time left</dt><dd class="text-lg">{{ cards.countdown(a.SecondsLeft) }}</dd></div>
+          <div><dt class="text-sm text-muted">Minimum next bid</dt><dd class="num text-lg text-ink" data-live="min-next">{{ a.MinNextBid | money }}</dd></div>
+          <div><dt class="text-sm text-muted">Time left</dt><dd class="text-lg">{{ cards.countdown(a.SecondsLeft, close_utc=a.CloseDateTime) }}</dd></div>
         </dl>
+        {# One polite status line: live changes are announced here, once each. #}
+        <p id="live-status" class="mt-3 min-h-[1lh] text-sm text-ink-2" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="mt-4 text-sm text-muted">Closes {{ a.CloseDateTime | et(seconds=True) }}. Bids are checked against our server clock.</p>
 
         {% if is_customer %}
@@ -50,7 +57,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="field mb-4">
             <label class="label" for="BidAmount">Your bid ($)</label>
-            <p class="help-text" id="BidAmount-help">At least {{ a.MinNextBid | money }}. Dollars and cents only.</p>
+            <p class="help-text" id="BidAmount-help">At least <span data-live="min-next">{{ a.MinNextBid | money }}</span>. Dollars and cents only.</p>
             <input class="input num text-lg{% if bid_error %} input-error{% endif %}" id="BidAmount" name="BidAmount" inputmode="decimal" autocomplete="off"
                    value="{{ bid_value if bid_value is not none else ('%.2f' | format(a.MinNextBid)) }}" required
                    data-min="{{ '%.2f' | format(a.MinNextBid) }}"
@@ -103,8 +110,8 @@
 <div class="bid-bar lg:hidden" aria-hidden="false">
   <div class="container-page flex items-center justify-between gap-3 py-2">
     <div class="min-w-0">
-      <p class="text-sm text-muted">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
-      <p class="num font-display text-xl text-ink">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
+      <p class="text-sm text-muted" data-live="price-label">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
+      <p class="num font-display text-xl text-ink" data-live="price-bar">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
     </div>
     <a class="btn-primary" href="#bid">{{ "Bid now" if is_customer else ("Log in to bid" if not g.user else "View bidding") }}</a>
   </div>
@@ -112,4 +119,4 @@
 {% endif %}
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/countdown.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auction.js') }}" defer></script>{% endblock %}
