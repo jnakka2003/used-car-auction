@@ -69,7 +69,7 @@ def validate(form, existing=None):
     clean["DateAcquired"], errors["DateAcquired"] = v.validate_date_acquired(form.get("DateAcquired"))
     clean["AskingPrice"], errors["AskingPrice"] = v.validate_money(form.get("AskingPrice"), "asking_price")
     clean["BuyersGuideURL"], errors["BuyersGuideURL"] = v.validate_https_url(form.get("BuyersGuideURL"), "guide_https")
-    clean["PhotoURL"], errors["PhotoURL"] = v.validate_https_url(form.get("PhotoURL"), "photo_https")
+    clean["PhotoURL"], errors["PhotoURL"] = v.validate_https_url(form.get("PhotoURL"), "photo_https", allow_local_photo=True)
     # ck_vehicle_eligibility: an approved vehicle must keep its Buyers Guide link.
     if existing and existing["IsAuctionEligible"] and not clean["BuyersGuideURL"] and not errors["BuyersGuideURL"]:
         errors["BuyersGuideURL"] = v.message("guide_required_eligible")

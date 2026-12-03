@@ -1,5 +1,9 @@
 """Jinja filters, navigation and error pages shared by every screen."""
 
+import json
+from functools import lru_cache
+from pathlib import Path
+
 from decimal import Decimal, InvalidOperation
 
 from flask import current_app, g, render_template, request
@@ -34,6 +38,26 @@ NAV_ITEMS = {
         ("Help", "public.help"),
     ],
 }
+
+
+VEHICLE_PHOTOS = "/static/img/vehicles/"
+_CREDITS_FILE = Path(__file__).resolve().parent / "static" / "img" / "vehicles" / "credits.json"
+
+
+@lru_cache(maxsize=1)
+def photo_credits():
+    """Credits for the Wikimedia Commons photos (Q-11): file name -> author, license, source."""
+    try:
+        return json.loads(_CREDITS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def photo_credit(url):
+    """The credit for a vehicle photo stored in the app, or None."""
+    if url and url.startswith(VEHICLE_PHOTOS):
+        return photo_credits().get(url[len(VEHICLE_PHOTOS):])
+    return None
 
 
 def money(value, blank="—"):
@@ -109,7 +133,7 @@ def init_app(app):
 
     @app.context_processor
     def inject_layout():
-        return {"nav_items": nav_items, "has_endpoint": has_endpoint,
+        return {"nav_items": nav_items, "has_endpoint": has_endpoint, "photo_credit": photo_credit,
                 "site_name": "Used Car Auction"}
 
     app.register_error_handler(403, _error_page("errors/403.html", 403))

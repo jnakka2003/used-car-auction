@@ -45,23 +45,24 @@ INSERT INTO CUSTOMER (CustomerID, FirstName, LastName, EmailAddress, PhoneNumber
 -- ---------------------------------------------------------------------
 -- VEHICLE (D2). V1-V11 are approved for auction by the sales manager
 -- (EmployeeID 2); V12-V13 are fixed-price inventory only.
--- PhotoURL is left empty until build step 7 (the placeholder image shows).
+-- PhotoURL: freely licensed Wikimedia Commons photos of the same model (Q-11),
+-- stored in app/static/img/vehicles/ and credited on /photo-credits.
 -- ---------------------------------------------------------------------
 INSERT INTO VEHICLE (VehicleID, VIN, Make, Model, ModelYear, Mileage, ExteriorColor, ConditionGrade, DateAcquired, AskingPrice,
                      BuyersGuideURL, PhotoURL, IsAuctionEligible, ReservePrice, ApprovedByEmployeeID, EligibilityApprovedAt) VALUES
-  ( 1, '1HGCV1F36KA028415', 'Honda',     'Accord EX',       2019,  48200, 'Silver', 'Good',      @today - INTERVAL  72 DAY, 18995.00, @guide, NULL, b'1', 15000.00, 2, @now - INTERVAL 45 DAY),
-  ( 2, '1FTEW1EG5HFA73120', 'Ford',      'F-150 XLT',       2017,  91000, 'Blue',   'Fair',      @today - INTERVAL  95 DAY, 22995.00, @guide, NULL, b'1', 18000.00, 2, @now - INTERVAL 45 DAY),
-  ( 3, '2T3H1RFV8LW091537', 'Toyota',    'RAV4 LE',         2020,  36500, 'White',  'Excellent', @today - INTERVAL  64 DAY, 24995.00, @guide, NULL, b'1',     NULL, 2, @now - INTERVAL 45 DAY),
-  ( 4, '1G1ZE5ST4GF214689', 'Chevrolet', 'Malibu LT',       2016, 102300, 'Gray',   'Fair',      @today - INTERVAL 120 DAY,  9495.00, @guide, NULL, b'1',  7500.00, 2, @now - INTERVAL 45 DAY),
-  ( 5, '5N1AT2MV7JC756204', 'Nissan',    'Rogue SV',        2018,  67800, 'Black',  'Good',      @today - INTERVAL  58 DAY, 15495.00, @guide, NULL, b'1', 12000.00, 2, @now - INTERVAL 45 DAY),
-  ( 6, '1C4AJWAG3FL562918', 'Jeep',      'Wrangler Sport',  2015,  88000, 'Red',    'Good',      @today - INTERVAL 110 DAY, 19995.00, @guide, NULL, b'1', 16000.00, 2, @now - INTERVAL 45 DAY),
-  ( 7, '4S4BSANC6J3341075', 'Subaru',    'Outback 2.5i',    2018,  74000, 'Green',  'Good',      @today - INTERVAL 130 DAY, 17495.00, @guide, NULL, b'1', 14000.00, 2, @now - INTERVAL 45 DAY),
-  ( 8, 'WBA3A5C58EF603927', 'BMW',       '328i',            2014,  96500, 'White',  'Fair',      @today - INTERVAL 140 DAY, 12995.00, @guide, NULL, b'1', 11000.00, 2, @now - INTERVAL 45 DAY),
-  ( 9, 'JM1BL1V71D1823465', 'Mazda',     'Mazda3 i Touring',2013, 121000, 'Blue',   'Poor',      @today - INTERVAL 150 DAY,  5995.00, @guide, NULL, b'1',     NULL, 2, @now - INTERVAL 45 DAY),
-  (10, '5NPD84LF2KH497031', 'Hyundai',   'Elantra SEL',     2019,  41000, 'Silver', 'Good',      @today - INTERVAL  50 DAY, 14495.00, @guide, NULL, b'1', 10000.00, 2, @now - INTERVAL 45 DAY),
-  (11, '5XYPG4A33HG278156', 'Kia',       'Sorento LX',      2017,  83000, 'Gray',   'Good',      @today - INTERVAL  85 DAY, 15995.00, @guide, NULL, b'1', 13000.00, 2, @now - INTERVAL 45 DAY),
-  (12, '2HGFC2F86MH539204', 'Honda',     'Civic Sport',     2021,  22000, 'Blue',   'Excellent', @today - INTERVAL  12 DAY, 23495.00, NULL,   NULL, b'0',     NULL, NULL, NULL),
-  (13, '1FMCU0GX5GUA81376', 'Ford',      'Escape SE',       2016,  99000, 'White',  'Fair',      @today - INTERVAL  70 DAY,  8995.00, NULL,   NULL, b'0',     NULL, NULL, NULL);
+  ( 1, '1HGCV1F36KA028415', 'Honda',     'Accord EX',       2019,  48200, 'Gray',  'Good',      @today - INTERVAL  72 DAY, 18995.00, @guide, '/static/img/vehicles/v01.jpg', b'1', 15000.00, 2, @now - INTERVAL 45 DAY),
+  ( 2, '1FTEW1EG5HFA73120', 'Ford',      'F-150 XLT',       2017,  91000, 'Silver',   'Fair',      @today - INTERVAL  95 DAY, 22995.00, @guide, '/static/img/vehicles/v02.jpg', b'1', 18000.00, 2, @now - INTERVAL 45 DAY),
+  ( 3, '2T3H1RFV8LW091537', 'Toyota',    'RAV4 LE',         2020,  36500, 'White',  'Excellent', @today - INTERVAL  64 DAY, 24995.00, @guide, '/static/img/vehicles/v03.jpg', b'1',     NULL, 2, @now - INTERVAL 45 DAY),
+  ( 4, '1G1ZE5ST4GF214689', 'Chevrolet', 'Malibu LT',       2016, 102300, 'Silver',   'Fair',      @today - INTERVAL 120 DAY,  9495.00, @guide, '/static/img/vehicles/v04.jpg', b'1',  7500.00, 2, @now - INTERVAL 45 DAY),
+  ( 5, '5N1AT2MV7JC756204', 'Nissan',    'Rogue SV',        2018,  67800, 'Black',  'Good',      @today - INTERVAL  58 DAY, 15495.00, @guide, '/static/img/vehicles/v05.jpg', b'1', 12000.00, 2, @now - INTERVAL 45 DAY),
+  ( 6, '1C4AJWAG3FL562918', 'Jeep',      'Wrangler Sport',  2015,  88000, 'Yellow',    'Good',      @today - INTERVAL 110 DAY, 19995.00, @guide, '/static/img/vehicles/v06.jpg', b'1', 16000.00, 2, @now - INTERVAL 45 DAY),
+  ( 7, '4S4BSANC6J3341075', 'Subaru',    'Outback 2.5i',    2018,  74000, 'Green',  'Good',      @today - INTERVAL 130 DAY, 17495.00, @guide, '/static/img/vehicles/v07.jpg', b'1', 14000.00, 2, @now - INTERVAL 45 DAY),
+  ( 8, 'WBA3A5C58EF603927', 'BMW',       '328i',            2014,  96500, 'Blue',   'Fair',      @today - INTERVAL 140 DAY, 12995.00, @guide, '/static/img/vehicles/v08.jpg', b'1', 11000.00, 2, @now - INTERVAL 45 DAY),
+  ( 9, 'JM1BL1V71D1823465', 'Mazda',     'Mazda3 i Touring',2013, 121000, 'Blue',   'Poor',      @today - INTERVAL 150 DAY,  5995.00, @guide, '/static/img/vehicles/v09.jpg', b'1',     NULL, 2, @now - INTERVAL 45 DAY),
+  (10, '5NPD84LF2KH497031', 'Hyundai',   'Elantra SEL',     2019,  41000, 'Gray',  'Good',      @today - INTERVAL  50 DAY, 14495.00, @guide, '/static/img/vehicles/v10.jpg', b'1', 10000.00, 2, @now - INTERVAL 45 DAY),
+  (11, '5XYPG4A33HG278156', 'Kia',       'Sorento LX',      2017,  83000, 'Blue',   'Good',      @today - INTERVAL  85 DAY, 15995.00, @guide, '/static/img/vehicles/v11.jpg', b'1', 13000.00, 2, @now - INTERVAL 45 DAY),
+  (12, '2HGFC2F86MH539204', 'Honda',     'Civic Sport',     2021,  22000, 'Blue',   'Excellent', @today - INTERVAL  12 DAY, 23495.00, NULL,   '/static/img/vehicles/v12.jpg', b'0',     NULL, NULL, NULL),
+  (13, '1FMCU0GX5GUA81376', 'Ford',      'Escape SE',       2016,  99000, 'Gold',   'Fair',      @today - INTERVAL  70 DAY,  8995.00, NULL,   '/static/img/vehicles/v13.jpg', b'0',     NULL, NULL, NULL);
 
 -- ---------------------------------------------------------------------
 -- AUCTION (D3): one auction in every status.

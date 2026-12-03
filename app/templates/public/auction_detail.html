@@ -15,7 +15,11 @@
       {{ ui.badge(a.Status) }}
     </div>
     <div class="mt-2">{{ cards.vehicle_facts(a) }}</div>
-    <div class="mt-6">{{ cards.photo(a, priority=True) }}</div>
+    <figure class="mt-6">
+      {{ cards.photo(a, priority=True) }}
+      {% set credit = photo_credit(a.PhotoURL) %}
+      {% if credit %}<figcaption class="mt-2 text-sm text-muted">Photo of the same model, not this exact vehicle. {{ credit.author }}, <a href="{{ credit.source }}" rel="noopener">Wikimedia Commons</a>, {{ credit.license }}.</figcaption>{% endif %}
+    </figure>
 
     <section aria-labelledby="details-title" class="mt-8">
       <h2 id="details-title">Vehicle details</h2>

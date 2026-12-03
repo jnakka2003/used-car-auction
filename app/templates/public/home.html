@@ -14,7 +14,7 @@
 {# ---------------------------------------------------------------- Hero #}
 <section aria-labelledby="hero-title" class="border-b border-rule pb-10 pt-4 sm:pt-8">
   <div class="grid items-center gap-8 md:grid-cols-[1.15fr_1fr] lg:gap-12">
-    <div>
+    <div class="rise">
       <p role="status" class="{{ 'badge-outline-accent' if summary.LiveCount else 'badge-muted' }}">
         {% if summary.LiveCount %}{{ summary.LiveCount }} {{ "auction" if summary.LiveCount == 1 else "auctions" }} open for bidding{% else %}No auctions open right now{% endif %}
       </p>
@@ -39,7 +39,7 @@
     {# Spotlight: the live auction that ends next, framed in corner ticks #}
     {% if featured %}
     {% set next = featured[0] %}
-    <div class="ticks w-full max-w-md p-3 md:max-w-none">
+    <div class="ticks rise rise-late w-full max-w-md p-3 md:max-w-none">
       {% if can_open %}<a href="{{ url_for('public.auction_detail', auction_id=next.AuctionID) }}" class="block text-ink no-underline hover:no-underline">{% else %}<div>{% endif %}
         <div class="relative">
           {{ photo(next, priority=True) }}

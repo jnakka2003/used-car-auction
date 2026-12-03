@@ -59,6 +59,7 @@ def main():
     parser.add_argument("routes", nargs="+", help="paths to render, e.g. / /login")
     parser.add_argument("--as", dest="role", choices=sorted(DEMO), help="sign in as this demo account")
     parser.add_argument("--keep", action="store_true", help="keep .hallmark/rendered/ afterwards")
+    parser.add_argument("--stage", choices=["hero", "page"], help="pass through to sloplint (hero = first screen only)")
     args = parser.parse_args()
 
     from app import create_app
@@ -97,6 +98,8 @@ def main():
 
     css = ["static/src/input.css", "static/src/tokens.css", "static/src/base.css"]
     cmd = ["node", str(find_sloplint()), *pages, *css, "--genre", "modern-minimal", "--scope", "app"]
+    if args.stage:
+        cmd += ["--stage", args.stage]
     result = subprocess.run(cmd, cwd=out)
     if not args.keep:
         shutil.rmtree(out, ignore_errors=True)

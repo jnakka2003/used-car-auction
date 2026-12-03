@@ -195,10 +195,12 @@ def validate_date_acquired(value, today=None):
     return day, None
 
 
-def validate_https_url(value, error_key):
+def validate_https_url(value, error_key, allow_local_photo=False):
     url = clean(value)
     if not url:
         return None, None
+    if allow_local_photo and re.fullmatch(r"/static/img/vehicles/[A-Za-z0-9_.-]+\.(jpg|jpeg|png|webp)", url):
+        return url, None  # a licensed photo stored in the app (Q-11)
     if not url.lower().startswith("https://") or len(url) > 255 or " " in url:
         return url, message(error_key)
     return url, None

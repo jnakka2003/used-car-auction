@@ -85,7 +85,7 @@
 
   <footer class="border-t border-rule bg-paper">
     <div class="container-page flex flex-col gap-2 py-6 text-sm text-muted sm:flex-row sm:justify-between">
-      <p>{{ site_name }}. Times shown in Eastern Time (ET).</p>
+      <p>{{ site_name }}. Times shown in Eastern Time (ET). Vehicle photos from Wikimedia Commons: <a href="{{ url_for('public.photo_credits') }}">photo credits</a>.</p>
       <p>MIST 4020 course project{% if not g.user %}. Dealership staff: <a href="{{ url_for('auth.staff_login') }}">staff sign in</a>{% endif %}</p>
     </div>
   </footer>

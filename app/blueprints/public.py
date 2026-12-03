@@ -42,6 +42,13 @@ def auction_detail(auction_id):
     return render_template("public/auction_detail.html", a=auction)
 
 
+@bp.get("/photo-credits")
+def photo_credits():
+    """Who took each vehicle photo, under which license (Q-11)."""
+    from app.templating import photo_credits as credits
+    return render_template("public/photo_credits.html", credits=credits())
+
+
 @bp.get("/healthz")
 def health():
     """Railway health check (docs/04 section 13.2): the app and its database."""
