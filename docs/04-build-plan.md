@@ -18,7 +18,8 @@ The build follows the data model and business rules in docs/02 exactly. The one 
 | Front end | Tailwind CSS, with minimal JavaScript: polling for the high bid, and a countdown timer. No React. |
 | Database | MySQL 8 on Railway, accessed through PyMySQL. `db/schema.sql` and `db/seed.sql` are checked in. Every CHECK constraint in the data dictionary is created. |
 | Hosting | Railway Hobby: one always-on Flask service run with gunicorn, deployed from the GitHub repo |
-| Closing auctions | An in-app scheduler runs process 5.1 every minute. Expired auctions are also closed whenever one is loaded or bid on. The close job is safe if two copies run at the same time. |
+| Closing auctions | An in-app scheduler runs process 5.1 every minute. Whenever an auction is loaded or bid on, it is also brought up to date: a Scheduled auction whose OpenDateTime has passed becomes Active, and an expired Active auction is closed. The close job is safe if two copies run at the same time. |
+| Deployment cadence | First Railway deploy right after auth (build step 5), then a redeploy and a live check after every step |
 | Accepting bids | One transaction with `SELECT … FOR UPDATE`. Rules R3–R5 are checked inside the lock. |
 | Email | Resend, with a console fallback for local development |
 | Time | Stored in UTC, displayed in America/New_York (shown as "ET") |
@@ -377,10 +378,10 @@ All POST forms carry a CSRF token. A wrong role gets the 403 page; a logged-out 
 | GET, POST | `/register` | auth.register | Pub | 1.0 | UR-1 | auth/register.html | `?channel=kiosk` saves Kiosk (D-4). Flows: Registration Data → Registration Confirmation. |
 | GET, POST | `/login` | auth.customer_login | Pub | (D1 read) | UR-1 | auth/login.html | Customer login |
 | POST | `/logout` | auth.logout | any | — | — | — | Clears the session |
-| GET | `/auctions` | public.auction_list | Pub | 3.3 | UR-2 | public/auction_list.html | Search Criteria → Matching Auctions. Only Active auctions are listed (Scheduled ones as "Opening soon" in a second section). |
-| GET | `/auctions/<id>` | public.auction_detail | Pub | 3.4, 5.1 | UR-3, UR-5 | public/auction_detail.html | Auction Listing Details. **Close-on-load:** if expired, it runs 5.1–5.3 for this auction first. |
-| POST | `/auctions/<id>/bid` | public.place_bid | Cust | 4.1–4.4 | UR-4, UR-6 | redirects to detail, with a flash | Online Bid → Bid Status. Close-on-bid. |
-| GET | `/api/auctions/<id>/status` | api.auction_status | Pub | 3.4, 4.2 | UR-3, UR-5 | JSON | Polled every 5 s. Also closes on load. Returns `status, current_high_bid, min_next_bid, close_utc, server_now_utc, bid_count, viewer_standing`. |
+| GET | `/auctions` | public.auction_list | Pub | 3.3 | UR-2 | public/auction_list.html | Search Criteria → Matching Auctions. **Activate-on-load:** first runs the bulk activation (7.2 step a), so an auction whose open time has passed is listed as Active. Only Active auctions are listed (Scheduled ones as "Opening soon" in a second section). |
+| GET | `/auctions/<id>` | public.auction_detail | Pub | 3.4, 5.1 | UR-3, UR-5 | public/auction_detail.html | Auction Listing Details. **Sync-on-load** (`sync_auction`, 7.2): activates the auction if it's Scheduled and its open time has passed, and runs 5.1–5.3 if it's expired. |
+| POST | `/auctions/<id>/bid` | public.place_bid | Cust | 4.1–4.4 | UR-4, UR-6 | redirects to detail, with a flash | Online Bid → Bid Status. Activate-on-bid and close-on-bid (7.1). |
+| GET | `/api/auctions/<id>/status` | api.auction_status | Pub | 3.4, 4.2 | UR-3, UR-5 | JSON | Polled every 5 s. Also syncs on load (activates or closes). Returns `status, current_high_bid, min_next_bid, close_utc, server_now_utc, bid_count, viewer_standing`. |
 | GET | `/account/bids` | account.my_bids | Cust | 4.0 (D4 read) | UR-5 | account/my_bids.html | One row per auction joined: my highest bid, my standing, current high bid, status, time left |
 | GET | `/help`, `/help/bidding`, `/help/staff` | public.help | Pub | — | rubric 2 | help/*.html | Online help |
 | GET | `/terms` | public.terms | Pub | — | UR-1 | help/terms.html | Bidder terms, including the 48-hour second-chance rule |
@@ -735,7 +736,7 @@ For No Qualifying Bid, the summary shows the reason (no bids, or reserve not met
 3. **4.1, R2** (walk-in only): load the EMPLOYEE. Reject unless IsActive = 1 and RoleCode is in ('Sales Staff', 'Sales Manager').
 4. `START TRANSACTION` (isolation REPEATABLE READ; the locking read always sees the latest committed row).
 5. `SELECT … FROM AUCTION WHERE AuctionID = %s FOR UPDATE`. From here on, any other bid on this auction waits.
-6. `SELECT UTC_TIMESTAMP(6) AS now`.
+6. `SELECT UTC_TIMESTAMP(6) AS now`. **Activate-on-bid:** if AuctionStatus = 'Scheduled' and OpenDateTime ≤ now, set it to 'Active' in this same transaction. This is the "System, at OpenDateTime" change from docs/02 §1.3.3. It applies even if the job hasn't run yet, so the bid is checked against R4 and R5 instead of being rejected under R3. (If the close time has also passed, R4 then rejects the bid and closes the auction.)
 7. **4.2, R3:** reject unless AuctionStatus = 'Active'.
 8. **4.2, R4:** reject if now ≥ CloseDateTime, even though the auction is still Active because the job hasn't run yet. **Close-on-bid:** because the auction is expired and already locked, the same transaction also closes it (`close_locked_auction()`, 7.2 steps b–d). Then it commits the close, but not the bid, and sends the closing emails. The bidder sees the R4 message.
 9. **4.2, R5:** `min_next = StartingPrice if CurrentHighBid IS NULL else CurrentHighBid + MinBidIncrement`. Reject if amount < min_next.
@@ -754,14 +755,23 @@ A customer may raise their own leading bid. Their earlier bid becomes Outbid, an
 
 It is called:
 - every 60 seconds by APScheduler
-- for one auction by close-on-load (detail page, status API) and close-on-bid
 - by `POST /admin/close-job`
 - by `flask run-close-job`
 
+**Sync on load and on bid.** The job isn't the only thing that moves an auction along. Whenever an auction is loaded or bid on, it is brought up to date first, so a page never shows a stale status and a bid is never judged against one:
+
+| Where | What runs |
+|---|---|
+| `/auctions` (list) | Step a below (bulk activation) |
+| `/auctions/<id>` and `/api/auctions/<id>/status` | `sync_auction(id)`: one transaction that locks the auction row, activates it if it's Scheduled and OpenDateTime ≤ now, and closes it (steps b–e) if it's Active and CloseDateTime ≤ now |
+| `POST …/bid` and walk-in bids | The same checks inside the bid transaction (7.1 steps 6 and 8) |
+
+`sync_auction` costs one indexed row read when nothing needs to change, so it adds almost nothing to page loads.
+
 The steps:
 
-a. **Activate due auctions** (the "System, at OpenDateTime" transition):
-   `UPDATE AUCTION SET AuctionStatus='Active' WHERE AuctionStatus='Scheduled' AND OpenDateTime <= UTC_TIMESTAMP(6)`. This single statement is safe to run twice.
+a. **Activate due auctions** (the "System, at OpenDateTime" change):
+   `UPDATE AUCTION SET AuctionStatus='Active' WHERE AuctionStatus='Scheduled' AND OpenDateTime <= UTC_TIMESTAMP(6)`. This single statement is safe to run twice. Its `WHERE` clause also makes it safe alongside a sync on load or a bid: whichever runs second finds nothing to change.
 
 b. **5.1 Identify:** `SELECT AuctionID FROM AUCTION WHERE AuctionStatus='Active' AND CloseDateTime <= UTC_TIMESTAMP(6)`. For each ID, **in its own transaction:**
    - `SELECT … FOR UPDATE` on the auction row.
@@ -914,7 +924,7 @@ This meets docs/01 §1.7: "every bidding rule has a written test case with an ex
 | T-04 | R5, exactly at the minimum | Bid 10,100.00 | Accepted; the previous bid is Outbid; the new bid is Leading |
 | T-05 | R4, after close but job not run | Status still Active, CloseDateTime 1 second ago, scheduler off | Rejected under R4 ("Bidding closed at …"); no BID row; the auction is now closed (Sold or No Qualifying Bid) by close-on-bid |
 | T-06 | R4 message | Auction closed at a known time | Message reads "Bidding closed at Dec 2, 2026 3:15 PM ET." |
-| T-07 | R3 | Scheduled, Cancelled, Sold and No Qualifying Bid auctions | Each rejected: "This auction is not open for bidding." |
+| T-07 | R3 | Scheduled (OpenDateTime still in the future), Cancelled, Sold and No Qualifying Bid auctions | Each rejected: "This auction is not open for bidding." |
 | T-08 | R1 | Inactive customer (walk-in) | "Your account can’t place bids right now. Please contact the dealership." |
 | T-09 | R2 | Walk-in bid by an inactive staff account, and by an Administrator | "Walk-in bids must be entered by an active staff account." |
 | T-10 | Rule order | Inactive customer on a Closed auction with a low amount | The R1 message (the first rule that fails wins) |
@@ -930,7 +940,10 @@ This meets docs/01 §1.7: "every bidding rule has a written test case with an ex
 | T-20 | 5.2, tie ranking | Two bids with the same amount inserted directly, different BidDateTime | The earlier one is Won |
 | T-21 | **Close job run twice at once** | Two threads call `run_close_job()` on 3 expired auctions | Each auction closed once; ClosedAt set once; emails = 3 winning + 3 summaries (not 6 + 6) |
 | T-22 | Close job leaves others alone | Active with a future close; Scheduled with a future open | Unchanged |
-| T-23 | Activation | Scheduled with OpenDateTime in the past | Becomes Active |
+| T-23 | Activation by the job | Scheduled with OpenDateTime in the past; run the job | Becomes Active |
+| T-23a | **Activate-on-bid** | Status still Scheduled, OpenDateTime 1 second ago, scheduler off; bid at the starting price | Accepted (**not** R3); the auction is now Active; the bid is Leading |
+| T-23b | Activate-on-bid, already expired | Status still Scheduled, open and close times both in the past; bid | Rejected under R4; the auction is closed (No Qualifying Bid); no BID row |
+| T-23c | **Activate-on-load** | Same Scheduled auction, scheduler off; GET the detail page, the status API and `/auctions` | Each shows it as Active, with the bid panel enabled |
 | T-24 | Close-on-load | GET the detail page of an expired Active auction | The page shows the final status |
 | T-25 | 5.4, next eligible | Winner declines; bidders B (inactive), C (below reserve), D (eligible) | Winner bid Declined; D's highest bid Second Chance; FinalPrice = D's amount |
 | T-26 | 5.4, one bid per customer | D has several bids | Only D's highest is considered |
@@ -1021,29 +1034,33 @@ The `.test` domain is reserved, so these addresses never reach a real person. In
 
 ## 11. Build order
 
-Each step ends with tests passing (where it has tests) and **one commit** with the message shown. Bidding and closing come early because they are the highest risks (docs/01 §1.8).
+Each step ends with tests passing (where it has tests) and **one commit** with the message shown.
 
-| Step | Work | Done when | Commit message |
-|---|---|---|---|
-| 0 | Design system and this plan | Docs reviewed | `Add design system and build plan` |
-| 1 | Repo skeleton: `.gitignore`, `.env.example`, `requirements.txt`, `.python-version`, `wsgi.py`, `create_app`, config, `/healthz`, README stub | `flask run` serves `/healthz` | `Set up Flask app skeleton and project config` |
-| 2 | `db/schema.sql`, `db/seed.sql`, `db.py` (UTC session, transactions, BIT→bool), `flask init-db --seed`, `set-demo-passwords`, `scripts/reset_db.ps1`, CHECK-constraint tests (T-34) | Schema loads in local MySQL; T-34 passes | `Add MySQL schema, seed data and database helpers` |
-| 3 | Tailwind standalone build, tokens, `base.html`, partial macros, error pages, placeholder SVG | Base page matches design-system.md at 375px and desktop | `Add Tailwind build, design tokens and base layout` |
-| 4 | Customer register (including kiosk) and login, staff login, logout, `role_required`, 403 | T-35 to T-38 pass | `Add customer registration, logins and role-based access` |
-| 5 | Vehicles CRUD (2.0) and manager eligibility (UR-11) | T-39 passes | `Add vehicle inventory and auction eligibility approval` |
-| 6 | Listing create/edit/cancel (3.1, 3.2), search (3.3), detail (3.4) | T-30 to T-33 pass | `Add auction listings, search and detail page` |
-| 7 | Bidding service and bid form (4.1–4.3), rejection logging | T-01 to T-14 pass | `Add bid processing with row locking and rules R1-R5` |
-| 8 | Close job, activation, close-on-load and close-on-bid, scheduler | T-16 to T-24 pass | `Add auction closing job and scheduler` |
-| 9 | Notifications: console and Resend backends, redirect, outbid/winning/summary emails | T-15 passes; email visible in the console | `Add email notifications with Resend and console fallback` |
-| 10 | Status API, `auction.js` polling and countdown, My Bids | T-43 passes; manual check on a phone | `Add live high-bid polling, countdown and My Bids` |
-| 11 | Walk-in bids, customer lookup, bid history, closing summary, staff dashboard | T-11 passes | `Add walk-in bids, bid history and closing summary` |
-| 12 | Second chance and confirm sale (5.4) | T-25 to T-29 pass | `Add second chance offers` |
-| 13 | Reports 6.1–6.4 with print CSS | T-41 passes | `Add management reports` |
-| 14 | Admin employees and settings, manual close button | T-40 passes | `Add administration of staff accounts and settings` |
-| 15 | Help pages, terms, inline "?" help | Every form links to its help section | `Add help pages and bidder terms` |
-| 16 | Full test run, usability pass (9.2), fixes | All tests green; checklist done | `Fix usability issues from testing` |
-| 17 | Railway deploy (section 13) | Live URL works; the close job runs in the logs | `Add Railway deployment config` |
-| 18 | README final: live link, screenshots, demo logins | README reviewed | `Finish README with live demo link` |
+Two things drive the order:
+- **Bidding and closing come early**, because they are the highest risks (docs/01 §1.8).
+- **Deploy early.** The app goes to Railway right after auth (step 5), so hosting problems show up while the app is still small. From then on, **every step is pushed and redeployed**, and checked on the live site before the next step starts.
+
+| Step | Work | Done when (local) | Live check after redeploy | Commit message |
+|---|---|---|---|---|
+| 0 | Design system and this plan | Docs reviewed | — | `Add design system and build plan` |
+| 1 | Repo skeleton: `.gitignore`, `.env.example`, `requirements.txt` (including gunicorn), `.python-version`, `wsgi.py`, `create_app`, config, `/healthz`, README stub | `flask run` serves `/healthz` | — | `Set up Flask app skeleton and project config` |
+| 2 | `db/schema.sql`, `db/seed.sql`, `db.py` (UTC session, transactions, BIT→bool), `flask init-db --seed`, `set-demo-passwords`, `scripts/reset_db.ps1`, CHECK-constraint tests (T-34) | Schema loads in local MySQL; T-34 passes | — | `Add MySQL schema, seed data and database helpers` |
+| 3 | Tailwind standalone build, tokens, `base.html`, partial macros, error pages, placeholder SVG | Base page matches design-system.md at 375px and desktop | — | `Add Tailwind build, design tokens and base layout` |
+| 4 | Customer register (including kiosk) and login, staff login, logout, `role_required`, 403 | T-35 to T-38 pass | — | `Add customer registration, logins and role-based access` |
+| **5** | **First Railway deploy** (section 13.2): create the GitHub repo and push (section 12), `railway.json`, MySQL service, variables, `flask init-db --seed` and `set-demo-passwords` against the live database, generate the domain | — | `/healthz` returns 200 over HTTPS; register a test customer; log in as each demo role; a wrong role gets the 403 page; times show in ET | `Add Railway deployment config` |
+| 6 | Vehicles CRUD (2.0) and manager eligibility (UR-11) | T-39 passes | Add a vehicle as staff, approve it as manager | `Add vehicle inventory and auction eligibility approval` |
+| 7 | Listing create/edit/cancel (3.1, 3.2), search (3.3), detail (3.4) | T-30 to T-33 pass | Create a listing; search and open it on a phone | `Add auction listings, search and detail page` |
+| 8 | Bidding service and bid form (4.1–4.3), activate-on-bid, rejection logging | T-01 to T-14 pass | Place an accepted bid and a rejected one (R5) on the live site; `BID_REJECTED` shows in the Railway logs | `Add bid processing with row locking and rules R1-R5` |
+| 9 | Close job, activation, activate/close on load and on bid, scheduler | T-16 to T-24 pass (including T-23a to T-23c) | **Re-seed the live database** (fresh relative times); the logs show the job every minute; A2 closes within 1 minute of its close time; a Scheduled auction turns Active on time | `Add auction closing job and scheduler` |
+| 10 | Notifications: console and Resend backends, redirect, outbid/winning/summary emails | T-15 passes; email visible in the console | `flask send-test-email` and a real outbid email arrive in the redirect inbox | `Add email notifications with Resend and console fallback` |
+| 11 | Status API, `auction.js` polling and countdown, My Bids | T-43 passes; manual check on a phone | Two browsers: a bid in one shows in the other within 5 s; the countdown matches the server time | `Add live high-bid polling, countdown and My Bids` |
+| 12 | Walk-in bids, customer lookup, bid history, closing summary, staff dashboard | T-11 passes | Walk-in bid for the kiosk customer; R1 shown for the inactive customer | `Add walk-in bids, bid history and closing summary` |
+| 13 | Second chance and confirm sale (5.4) | T-25 to T-29 pass | Run the second chance flow on seeded auction A6 | `Add second chance offers` |
+| 14 | Reports 6.1–6.4 with print CSS | T-41 passes | Open each report; print preview | `Add management reports` |
+| 15 | Admin employees and settings, manual close button | T-40 passes | Change DefaultBidIncrement; create and deactivate a staff account | `Add administration of staff accounts and settings` |
+| 16 | Help pages, terms, inline "?" help | Every form links to its help section | Help links work | `Add help pages and bidder terms` |
+| 17 | Full test run, usability pass (9.2), fixes | All tests green; checklist done | Usability checklist repeated on the live site at 375px; bid round trip under 2 s (T-44) | `Fix usability issues from testing` |
+| 18 | README final: live link, screenshots, demo logins | README reviewed | Re-seed for the demo recording | `Finish README with live demo link` |
 
 Before each commit:
 - `pytest -q`
@@ -1051,12 +1068,17 @@ Before each commit:
 - `git status`
 - `git grep -nI -E "re_[A-Za-z0-9]{10,}|password\s*=\s*['\"][^'\"]{4,}"` to catch secrets
 
+After each commit, from step 5 on:
+- `git push`. Railway redeploys `main` automatically.
+- Watch the deploy in the Railway dashboard until it's healthy. If a deploy fails, fixing it comes before the next step.
+- Run the step's live check from the table above.
+
 ---
 
 ## 12. GitHub repository setup
 
 1. Rename the local branch: `git branch -m master main`.
-2. Create the public repo (D-3) and push. Each command is confirmed with Joel first:
+2. In build step 5, create the public repo (D-3) and push. Each command is confirmed with Joel first:
    ```powershell
    gh repo create used-car-auction --public --source . --remote origin --description "Used Car Auction System - MIST 4020"
    git push -u origin main
@@ -1185,12 +1207,14 @@ gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunic
 6. **Settings → Networking → Generate Domain** for an HTTPS `*.up.railway.app` URL (NFR: HTTPS).
 7. Keep **App Sleeping / Serverless off**, so the service stays always on and the scheduler keeps running (objective 3: close within 1 minute).
 8. **Backups** (NFR: nightly): turn on Railway volume backups for the MySQL service if the plan offers them (Q-6). As well, or instead, document a nightly `mysqldump` against `MYSQL_PUBLIC_URL`. Dumps are git-ignored.
-9. **Check:**
-   - `/healthz` returns 200
-   - the logs show `close job ran` every minute
+9. **Check (build step 5, the first deploy):**
+   - `/healthz` returns 200 over HTTPS
    - log in as each demo role
-   - A2 closes about 10 minutes after seeding, and the emails arrive
-10. Automatic deploys from `main` are on, so each push redeploys. Re-seeding is a deliberate manual step only.
+   - register a test customer
+   - a wrong role gets the 403 page
+
+   Each later step adds its own live check (section 11). For example, from step 9 the logs show `close job ran` every minute, and A2 closes on time.
+10. Automatic deploys from `main` are on, so each push redeploys. Re-seeding is a deliberate manual step only: once after step 9, when the seeded close times need to be fresh, and again before the demo recording.
 
 ### 13.3 Resend
 
@@ -1204,14 +1228,14 @@ gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunic
 
 ## 14. Open questions
 
-None of these block the build. Each has a default the build will use unless Joel decides otherwise.
+All ten are settled (Dec 2, 2026). Joel decided Q-4 and accepted the proposed default for every other question.
 
-| # | Question | Default used |
+| # | Question | Final answer |
 |---|---|---|
 | Q-1 | MySQL CHECK constraints can't call `CURDATE()`, so "ModelYear 1980 to current year + 1" can't be fully enforced in the database. | `CHECK (ModelYear >= 1980)`; the application enforces the upper bound. Note this in the data dictionary. |
 | Q-2 | Should VIN characters, phone digits and email format also get CHECK constraints (with `REGEXP_LIKE`), or stay application-only, as the dictionary lists them as masks? | Application-only, matching the dictionary |
 | Q-3 | Customer password reset isn't in the user requirements. | Out of scope; customers call the dealership. The admin can reset *staff* passwords (UR-14). |
-| Q-4 | Who can deactivate a **customer** (needed for R1)? The DFD has no process that updates D1 after registration. | No screen for it; the inactive demo customer is seeded. A customer-deactivation screen for the admin would add an update flow from 7.0 to D1, so the DFD would need to change. |
+| Q-4 | Who can deactivate a **customer** (needed for R1)? The DFD has no process that updates D1 after registration. | **Decided:** no new screen and no DFD change. R1 stays as designed and is demoed with the inactive customer in the seed data (`inactive@demo.test`). For now, customer deactivation happens outside the app. Joel notes this in the Milestone 3 report. |
 | Q-5 | Can a listing be edited while Active with no bids? | No, only while Scheduled. Cancel and relist instead. |
 | Q-6 | Railway backups on the Hobby plan: are volume backups available? | Use them if offered; otherwise a documented nightly `mysqldump` |
 | Q-7 | Is email and phone verification at registration (risk table mitigation) in scope? | Out of scope for this build; listed as future work |
