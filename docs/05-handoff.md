@@ -1,9 +1,9 @@
-# Handoff: where the build stands (Dec 3, 2026)
+# Handoff: where the build stands (Dec 3, 2026, after step 18)
 
 - **Live site:** https://used-car-auction-production.up.railway.app (health: `/healthz`)
 - **Repo:** https://github.com/jnakka2003/used-car-auction (public, `main`)
-- **Tests:** 208 passing, about 7 minutes (remote MySQL).
-- **Next:** step 10 is finished except for the Resend key; then steps 11 to 18.
+- **Tests:** 281 passing, about 9 minutes (remote MySQL). Tests always use the memory email backend.
+- **Next:** every build step (0 to 18) is done. What's left is Joel's own checks (below).
 
 Read CLAUDE.md first for commands and standing rules, then docs/04-build-plan.md for each step's scope, tests and live check.
 
@@ -27,6 +27,15 @@ Read CLAUDE.md first for commands and standing rules, then docs/04-build-plan.md
 | 9 | `9aaa8a8` | Closing job (APScheduler, every 60 s), activate and close on load and on bid |
 | 10 | `fda8cf5` | Emails (console, resend, memory backends; redirect); `send-test-email` |
 | 10+ | `7d39a5b` | Closing-job heartbeat on `/healthz` |
+| 11 | `7b0fd0a` | Status API, `auction.js` polling and countdown, live outbid change, My bids |
+| — | `5b03018` | Tests can never send real email (memory backend forced, Resend blocked, guard test); local `.env` uses `console` |
+| 12 | `0d87184` | Staff dashboard, customer lookup, walk-in bids, bid history, closing summary page |
+| 13 | `fa13322` | Second chance offers and confirm sale |
+| 14 | `2e26de7` | Reports 6.1 to 6.4 with print view |
+| 15 | `9f6628f` | Staff accounts, settings, "close expired auctions now" |
+| 16 | `409b045` | Help pages, bidder terms, help link on every form |
+| 17 | `560a92e` | Usability template (Figure 8-4) and developer checks in docs/06 |
+| 18 | see `git log` | README, `flask backup-db`, `scripts/reseed_production.ps1`, production re-seed |
 
 ## Decisions
 
@@ -61,22 +70,14 @@ Read CLAUDE.md first for commands and standing rules, then docs/04-build-plan.md
 
 After the step 9 re-seed, production's A2 closed **186 s late** (04:53:55 for 04:50:48 UTC). A deploy was replacing the container at that moment. The scheduler starts on the first request after a container starts (the health check) and catches up at once, so a close that falls during a redeploy can lag by a minute or two. Outside deploys, `/healthz` showed the job running every 60 s with no errors. The objective is to close within 1 minute: avoid pushing right before a demo auction's close time, or call `POST /admin/close-job` (step 15) or `flask run-close-job`.
 
-## What's left
+## What's left (Joel)
 
-1. **Step 10, Resend:** waiting on Joel to add the key.
-   - Joel sets `EMAIL_BACKEND=resend`, `RESEND_API_KEY` and `EMAIL_REDIRECT_TO` (his Resend account address) in `.env` himself.
-   - The same three plus `EMAIL_FROM=Used Car Auction <onboarding@resend.dev>` go into the Railway web service's variables.
-   - Then run `flask --app wsgi send-test-email` and trigger a real outbid on dev.
-   - If Resend gives trouble, keep the console backend and move on (Joel's call).
-2. **Step 11:** status API `/api/auctions/<id>/status` (it should call `closing.sync_auction`), `auction.js` polling every 5 s with the server-time offset, the live part of the motion in section 7.5 (price flash via `.flash-once`, outbid change with `.badge-settle`, one `role="status"` message), and `/account/bids` (My bids). Full UX review on the bid panel.
-3. **Step 12:** walk-in bids (`bidding.place_bid(..., source="Walk-In", employee_id=...)`, then `notifications.outbid` and `closing.after_close` as in `public.place_bid`), customer lookup, bid history, closing summary page `/staff/auctions/<id>/summary` (the closing email already links to it), staff dashboard `/staff`.
-4. **Step 13:** second chance and confirm sale (docs/04 7.3). `notifications.auction_closed(outcome, second_chance=True)` already exists.
-5. **Step 14:** reports 6.1 to 6.4 with print CSS (print palette already in tokens.css). Full UX review.
-6. **Step 15:** admin employees and settings, `POST /admin/close-job`.
-7. **Step 16:** help pages and terms. `NAV_ITEMS` already points at `public.help`; links appear once the route exists.
-8. **Step 17:** full test pass and usability pass (docs/04 9.2).
-9. **Step 18:** final README with the live link and demo logins (emails only), the backup note (Q-6), and a re-seed of production before the demo recording.
-10. **Joel's own check:** sign in to the live site once as each demo role (Claude never types the demo password).
+1. **Sign in to the live site** once as each demo role with the demo password (Claude never types it).
+2. **Live checks that need a signed-in browser:** a bid in one browser shows in another within 5 s (step 11); a walk-in bid for the kiosk customer and R1 for the inactive one (step 12); the second chance flow on A6 (step 13); each report and its print preview (step 14); change DefaultBidIncrement and create/deactivate a staff account (step 15); T-44 bid round trip under 2 s.
+3. **Usability testing with real people:** fill in Part A of docs/06-usability-tests.md.
+4. **Before recording the demo:** run `.\scripts\reseed_production.ps1` (backs up first; A2 then closes 10 minutes later).
+5. **Railway backups:** turn on volume backups for the MySQL service if the plan offers them; otherwise schedule `flask backup-db` (README, Backups).
+6. **Milestone 3 report notes:** D-1 (PhotoURL), D-3 (public repo), Q-4 (customer deactivation outside the app), the active-auctions report lists every Scheduled and Active auction (no date range, since they haven't closed).
 
 ## Gotchas a new session will trip on
 

@@ -123,7 +123,54 @@ def send_test_email_command(to):
 
 
 def init_app(app):
+    app.cli.add_command(backup_db_command)
     app.cli.add_command(send_test_email_command)
     app.cli.add_command(run_close_job_command)
     app.cli.add_command(init_db_command)
     app.cli.add_command(set_demo_passwords_command)
+
+
+@click.command("backup-db")
+@click.option("--out", default="dumps", help="Folder to write the backup into (git ignores dumps/).")
+@with_appcontext
+def backup_db_command(out):
+    """Write every table's rows to a .sql file (the nightly backup, Q-6).
+
+    Plain INSERT statements in foreign-key order, read through PyMySQL, so no
+    MySQL client is needed. Restore: run db/schema.sql, then this file.
+    """
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    settings = current_app.config["DATABASE"]
+    tables = ("EMPLOYEE", "CUSTOMER", "SYSTEM_SETTING", "VEHICLE", "AUCTION", "BID")
+    folder = Path(out)
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    path = folder / f"{settings['database']}-{stamp}.sql"
+    conn = db.connect(settings)
+    total = 0
+    try:
+        with conn.cursor() as cursor, path.open("w", encoding="utf-8") as f:
+            f.write(f"-- Backup of {settings['database']} taken {stamp} (UTC)\nSET FOREIGN_KEY_CHECKS = 0;\n")
+            for table in tables:
+                cursor.execute(f"SELECT * FROM {table}")
+                rows = cursor.fetchall()
+                total += len(rows)
+                f.write(f"\n-- {table}: {len(rows)} rows\nDELETE FROM {table};\n")
+                for row in rows:
+                    columns = ", ".join(row)
+                    values = ", ".join(_sql_literal(conn, v) for v in row.values())
+                    f.write(f"INSERT INTO {table} ({columns}) VALUES ({values});\n")
+            f.write("\nSET FOREIGN_KEY_CHECKS = 1;\n")
+    finally:
+        conn.close()
+    click.echo(f"Backed up {total} rows from {_database_label()} to {path}.")
+
+
+def _sql_literal(conn, value):
+    if value is None:
+        return "NULL"
+    if isinstance(value, bool):  # BIT(1) columns come back as bools
+        return "b'1'" if value else "b'0'"
+    return conn.escape(value)
