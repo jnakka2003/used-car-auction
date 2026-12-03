@@ -1,4 +1,4 @@
-// Homepage countdowns. The server renders each one (data-seconds-left is
+// Countdowns on the homepage, auction list and auction page. The server renders each one (data-seconds-left is
 // measured on the server clock), so this only keeps them ticking. Without
 // JavaScript the page still shows the time left as of page load.
 (function () {
@@ -34,7 +34,12 @@
     timers.forEach(function (t) {
       var left = Math.max(0, t.seconds - elapsed);
       t.text.textContent = timeLeft(left);
-      if (left < 3600) {
+      // Amber under 1 hour, red under 5 minutes (docs/04 section 7.5); the
+      // time is always text too, so colour is never the only signal.
+      if (left < 300) {
+        t.el.classList.remove("text-muted", "text-warning");
+        t.el.classList.add("text-danger");
+      } else if (left < 3600) {
         t.el.classList.remove("text-muted");
         t.el.classList.add("text-warning");
       }

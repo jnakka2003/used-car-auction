@@ -39,6 +39,12 @@
     });
   });
 
+  // Disclosure panels (the auction filters) start open on wide screens, where
+  // there is room beside the results; on phones they stay a tap away.
+  if (window.matchMedia && window.matchMedia("(min-width: 1024px)").matches) {
+    document.querySelectorAll("details[data-open-wide]").forEach(function (d) { d.open = true; });
+  }
+
   // Stop double submits: disable the submit button and show its busy label.
   document.addEventListener("submit", function (event) {
     var form = event.target;

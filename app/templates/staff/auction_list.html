@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Auction listings{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1>Auction listings</h1>
+    <p class="mt-2 text-ink-2">Create, edit and cancel listings for vehicles the sales manager has approved.</p>
+  </div>
+  <a class="btn-primary" href="{{ url_for('staff.auction_new') }}">New listing</a>
+</div>
+
+<nav aria-label="Filter by status" class="mt-6 overflow-x-auto">
+  <ul class="flex gap-1 whitespace-nowrap border-b border-rule">
+    {% for s in statuses %}
+    <li><a class="nav-link rounded-none rounded-t-card" href="{{ url_for('staff.auction_list', status=s) }}" {% if status == s %}aria-current="page"{% endif %}>{{ "All" if s == "all" else s }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+
+{% if rows %}
+<div class="table-wrap mt-4">
+  <table class="table table-stack">
+    <caption>{{ rows | length }} {{ "listing" if rows | length == 1 else "listings" }}, live ones first</caption>
+    <thead><tr>
+      <th scope="col">Auction</th><th scope="col">Vehicle</th><th scope="col">Status</th>
+      <th scope="col">Opens</th><th scope="col">Closes</th>
+      <th scope="col" class="col-num">Starting</th><th scope="col" class="col-num">High bid</th><th scope="col" class="col-num">Bids</th>
+      <th scope="col"><span class="sr-only">Actions</span></th>
+    </tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td data-label="Auction" class="num"><a href="{{ url_for('public.auction_detail', auction_id=r.AuctionID) }}">#{{ r.AuctionID }}</a></td>
+        <td data-label="Vehicle" class="min-w-[11rem]">{{ r.ModelYear }} {{ r.Make }} {{ r.Model }}</td>
+        <td data-label="Status">{{ ui.badge(r.Status) }}</td>
+        <td data-label="Opens" class="whitespace-nowrap">{{ r.OpenDateTime | et }}</td>
+        <td data-label="Closes" class="whitespace-nowrap">{{ r.CloseDateTime | et }}</td>
+        <td data-label="Starting" class="col-num">{{ r.StartingPrice | money }}</td>
+        <td data-label="High bid" class="col-num">{{ r.CurrentHighBid | money("None yet") }}</td>
+        <td data-label="Bids" class="col-num">{{ r.BidCount }}</td>
+        <td data-label="Actions" class="whitespace-nowrap">
+          {% if r.Status == "Scheduled" %}<a href="{{ url_for('staff.auction_edit', auction_id=r.AuctionID) }}">Edit<span class="sr-only"> auction #{{ r.AuctionID }}</span></a>{% endif %}
+          {% if r.Status == "Scheduled" or (r.Status == "Active" and r.CurrentHighBid is none) %}
+          <a class="ml-3 text-danger" href="{{ url_for('staff.auction_cancel', auction_id=r.AuctionID) }}">Cancel<span class="sr-only"> auction #{{ r.AuctionID }}</span></a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card mt-4">{{ ui.empty_state("No listings have this status.", "Show all listings", url_for('staff.auction_list')) }}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,53 @@
+{% import "partials/ui.html" as ui %}
+{#- Auction card pieces shared by the homepage and the auction list.
+    Import with context:  {% import "partials/auction_cards.html" as cards with context %}
+    Links appear once the detail route exists (has_endpoint). -#}
+{% set can_open = has_endpoint("public.auction_detail") %}
+
+{% macro vehicle_name(a) %}{{ a.ModelYear }} {{ a.Make }} {{ a.Model }}{% endmacro %}
+
+{% macro photo(a, cls="aspect-video w-full rounded-card object-cover", priority=False) -%}
+<img src="{{ a.PhotoURL or url_for('static', filename='img/placeholder-car.svg') }}"
+     alt="{{ vehicle_name(a) }}{% if not a.PhotoURL %}, photo not available yet{% endif %}"
+     class="{{ cls }}" width="320" height="180"
+     {% if priority %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+{%- endmacro %}
+
+{% macro price_block(a, size="text-2xl") -%}
+<p class="text-sm text-muted">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
+<p class="num font-display {{ size }} text-ink">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
+{%- endmacro %}
+
+{% macro vehicle_facts(a, color=True) -%}
+<ul class="meta-row">
+  <li><span class="num">{{ a.Mileage | number }}</span>&thinsp;<span class="u">mi</span></li>
+  <li>{{ a.ConditionGrade }} condition</li>
+  {% if color and a.ExteriorColor %}<li>{{ a.ExteriorColor }}</li>{% endif %}
+</ul>
+{%- endmacro %}
+
+{% macro countdown(seconds) -%}
+<p class="flex items-center gap-1 text-sm {{ 'text-danger' if seconds < 300 else ('text-warning' if seconds < 3600 else 'text-muted') }}" data-countdown data-seconds-left="{{ seconds }}">
+  {{ ui.icon("clock", "h-4 w-4") }}<span class="num"><span class="sr-only">Time left: </span><span data-countdown-text>{{ seconds | time_left }}</span></span>
+</p>
+{%- endmacro %}
+
+{% macro auction_card(a, priority=False) -%}
+<li class="card flex flex-col overflow-hidden{% if can_open %} card-link{% endif %}">
+  {% if can_open %}<a href="{{ url_for('public.auction_detail', auction_id=a.AuctionID) }}" class="flex flex-1 flex-col text-ink no-underline hover:no-underline">{% else %}<div class="flex flex-1 flex-col">{% endif %}
+    <div class="relative">
+      {{ photo(a, "aspect-video w-full object-cover", priority=priority) }}
+      {% if a.SecondsLeft < 3600 %}<span class="absolute bottom-3 left-3 badge-solid-warning">Ending soon</span>{% endif %}
+    </div>
+    <div class="flex flex-1 flex-col p-4">
+      <h3>{{ vehicle_name(a) }}</h3>
+      <div class="mt-1">{{ vehicle_facts(a) }}</div>
+      <div class="mt-4 flex items-end justify-between gap-3">
+        <div>{{ price_block(a) }}</div>
+        <p class="pb-1 text-sm text-muted">{{ "No bids yet" if a.BidCount == 0 else (a.BidCount ~ (" bid" if a.BidCount == 1 else " bids")) }}</p>
+      </div>
+      <div class="mt-3 border-t border-rule pt-3">{{ countdown(a.SecondsLeft) }}</div>
+    </div>
+  {% if can_open %}</a>{% else %}</div>{% endif %}
+</li>
+{%- endmacro %}

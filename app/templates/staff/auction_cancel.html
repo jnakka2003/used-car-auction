@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Cancel auction #{{ a.AuctionID }}{% endblock %}
+
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Auctions", url_for("staff.auction_list")), ("Cancel auction #" ~ a.AuctionID, None)]) }}{% endblock %}
+
+{% block content %}
+<div class="ticks max-w-xl p-6 sm:p-8">
+  <h1>Cancel auction #{{ a.AuctionID }}?</h1>
+  <p class="mt-4 text-ink-2">{{ a.ModelYear }} {{ a.Make }} {{ a.Model }}, currently {{ a.Status | lower }}, closing {{ a.CloseDateTime | et }}.</p>
+  <p class="mt-3 text-ink-2">This can't be undone. The vehicle can be listed again in a new auction.</p>
+  <form method="post" class="mt-7 flex flex-wrap items-center gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn-danger" type="submit" data-busy-label="Cancelling…">Cancel this auction</button>
+    <a class="btn-secondary" href="{{ url_for('staff.auction_list') }}">Keep it</a>
+  </form>
+</div>
+{% endblock %}

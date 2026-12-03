@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set title = ("Edit auction #" ~ auction.AuctionID) if auction else "New auction listing" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Auctions", url_for("staff.auction_list")), (title, None)]) }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <h1>{{ title }}</h1>
+  <p class="mt-3 text-ink-2">Times are Eastern Time. A listing that opens now or earlier starts as Active; a later one is Scheduled until it opens.</p>
+
+  {% if not options %}
+  <div class="mt-6">{{ ui.alert("info", "No vehicle can be listed right now. A vehicle needs the sales manager's approval for auction and no other scheduled or active auction.", dismissible=False) }}</div>
+  {% endif %}
+
+  <form method="post" class="ticks mt-8 p-5 sm:p-7" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ ui.error_summary(errors) }}
+    {{ ui.select_field("VehicleID", "Vehicle", options, selected=form.VehicleID, error=errors.VehicleID, required=True,
+                       help="Only vehicles approved for auction, with no scheduled or active auction, are listed.", placeholder="Choose a vehicle") }}
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {{ ui.field("StartingPrice", "Starting price ($)", form.StartingPrice, error=errors.StartingPrice, required=True,
+                  help="The lowest amount allowed for the first bid.", attrs={"inputmode": "decimal"}) }}
+      {{ ui.field("MinBidIncrement", "Minimum bid increment ($)", form.MinBidIncrement, error=errors.MinBidIncrement,
+                  help="Each new bid must beat the high bid by this much. Leave blank for the default (" ~ (default_increment | money) ~ ").",
+                  attrs={"inputmode": "decimal"}) }}
+      {{ ui.field("OpenDateTime", "Bidding opens (ET)", form.OpenDateTime, type="datetime-local", error=errors.OpenDateTime, required=True) }}
+      {{ ui.field("CloseDateTime", "Bidding closes (ET)", form.CloseDateTime, type="datetime-local", error=errors.CloseDateTime, required=True) }}
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn-primary" type="submit" data-busy-label="Saving…">{{ "Save changes" if auction else "Create listing" }}</button>
+      <a class="btn-link" href="{{ url_for('staff.auction_list') }}">Back to listings</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

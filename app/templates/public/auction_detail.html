@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "partials/auction_cards.html" as cards with context %}
+{% set name = cards.vehicle_name(a) %}
+{% block title %}{{ name }}{% endblock %}
+{% block description %}{{ name }}, {{ a.Mileage | number }} miles, {{ a.ConditionGrade | lower }} condition. Online auction at our dealership.{% endblock %}
+
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Auctions", url_for("public.auction_list")), (name, None)]) }}{% endblock %}
+
+{% block content %}
+<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+  {# ---- 3.4 Display Listing Details: the vehicle #}
+  <div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1>{{ name }}</h1>
+      {{ ui.badge(a.Status) }}
+    </div>
+    <div class="mt-2">{{ cards.vehicle_facts(a) }}</div>
+    <div class="mt-6">{{ cards.photo(a, priority=True) }}</div>
+
+    <section aria-labelledby="details-title" class="mt-8">
+      <h2 id="details-title">Vehicle details</h2>
+      <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <dt class="text-muted">Year, make and model</dt><dd class="text-ink">{{ name }}</dd>
+        <dt class="text-muted">Mileage</dt><dd class="text-ink"><span class="num">{{ a.Mileage | number }}</span>&thinsp;<span class="u">mi</span></dd>
+        <dt class="text-muted">Condition</dt><dd class="text-ink">{{ a.ConditionGrade }}, from our dealership inspection</dd>
+        {% if a.ExteriorColor %}<dt class="text-muted">Exterior color</dt><dd class="text-ink">{{ a.ExteriorColor }}</dd>{% endif %}
+        <dt class="text-muted">VIN</dt><dd class="num text-ink">{{ a.VIN }}</dd>
+        <dt class="text-muted">Buyers Guide</dt>
+        <dd>{% if a.BuyersGuideURL %}<a href="{{ a.BuyersGuideURL }}" rel="noopener">Read the FTC Buyers Guide for this vehicle</a>{% else %}<span class="text-muted">Ask our sales team for a copy</span>{% endif %}</dd>
+      </dl>
+    </section>
+  </div>
+
+  {# ---- The bid panel (figures now; the bid form arrives in step 8) #}
+  <aside aria-labelledby="panel-title" class="lg:sticky lg:top-4 lg:self-start">
+    <div class="ticks p-5" id="bid-panel">
+      <h2 id="panel-title" class="sr-only">Bidding</h2>
+      {% if a.Status == "Active" %}
+        <p class="text-sm text-muted">{{ "Current bid" if a.CurrentHighBid is not none else "Starting bid" }}</p>
+        <p class="num font-display text-[2.5rem] font-light leading-none text-ink">{{ (a.CurrentHighBid if a.CurrentHighBid is not none else a.StartingPrice) | money }}</p>
+        <p class="mt-2 text-sm text-muted">{{ "No bids yet" if a.BidCount == 0 else (a.BidCount ~ (" bid" if a.BidCount == 1 else " bids")) }}</p>
+        <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-rule pt-4">
+          <div><dt class="text-sm text-muted">Minimum next bid</dt><dd class="num text-lg text-ink">{{ a.MinNextBid | money }}</dd></div>
+          <div><dt class="text-sm text-muted">Time left</dt><dd class="text-lg">{{ cards.countdown(a.SecondsLeft) }}</dd></div>
+        </dl>
+        <p class="mt-4 text-sm text-muted">Closes {{ a.CloseDateTime | et(seconds=True) }}. Bids are checked against our server clock.</p>
+        {% block bid_form %}{% endblock %}
+      {% elif a.Status == "Scheduled" %}
+        <p class="text-sm text-muted">Starting bid</p>
+        <p class="num font-display text-[2.5rem] font-light leading-none text-ink">{{ a.StartingPrice | money }}</p>
+        <p class="mt-4 text-ink-2">Bidding opens {{ a.OpenDateTime | et }} and closes {{ a.CloseDateTime | et }}.</p>
+      {% else %}
+        <p class="text-ink">This auction is not open for bidding.</p>
+        {% if a.Status == "Sold" %}<p class="mt-2 text-sm text-muted">It sold for <span class="num text-ink">{{ a.FinalPrice | money }}</span> on {{ a.ClosedAt | et }}.</p>
+        {% elif a.Status == "No Qualifying Bid" %}<p class="mt-2 text-sm text-muted">It closed on {{ a.ClosedAt | et }} without a bid that met the reserve.</p>
+        {% elif a.Status == "Closed" %}<p class="mt-2 text-sm text-muted">Bidding closed at {{ a.CloseDateTime | et }}. The result is being recorded.</p>
+        {% elif a.Status == "Cancelled" %}<p class="mt-2 text-sm text-muted">The dealership withdrew this listing.</p>{% endif %}
+        <p class="mt-5"><a class="btn-secondary" href="{{ url_for('public.auction_list') }}">See live auctions</a></p>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/countdown.js') }}" defer></script>{% endblock %}

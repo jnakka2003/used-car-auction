@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% import "partials/auction_cards.html" as cards with context %}
+{% block title %}Live auctions{% endblock %}
+{% block description %}Used car auctions open for bidding now. Filter by make, model, year, price and mileage.{% endblock %}
+
+{% macro filter_error(name) %}{% if errors[name] %}<p class="field-error" id="{{ name }}-error">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ errors[name] }}</span></p>{% endif %}{% endmacro %}
+
+{% block content %}
+<h1>Live auctions</h1>
+<p class="mt-2 text-ink-2">Every auction open for bidding right now. Times are Eastern Time.</p>
+
+<div class="mt-8 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+  {# Search Criteria (3.3). GET, so filters live in the URL and the back button works. #}
+  <form method="get" action="{{ url_for('public.auction_list') }}" aria-labelledby="filter-title" class="lg:sticky lg:top-4 lg:self-start">
+    <details class="group" data-open-wide {% if has_filters or errors %}open{% endif %}>
+      <summary class="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-card border border-rule px-4 lg:border-0 lg:px-0 [&::-webkit-details-marker]:hidden">
+        <h2 id="filter-title" class="text-lg">Filter auctions</h2>
+        <span class="text-sm text-muted"><span class="group-open:hidden">Show</span><span class="hidden group-open:inline">Hide</span></span>
+      </summary>
+      <div class="mt-4">
+        {% set make_options = [] %}{% for m in makes %}{% set _ = make_options.append((m, m)) %}{% endfor %}
+        {{ ui.select_field("make", "Make", make_options, selected=filters.make, placeholder="Any make") }}
+        <div class="field">
+          <label class="label" for="model">Model</label>
+          <input class="input" id="model" name="model" value="{{ request.args.get('model', '') }}" maxlength="40" placeholder="e.g. Accord">
+        </div>
+        <fieldset class="field">
+          <legend class="label">Model year</legend>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="sr-only" for="year_from">From year</label>
+              <input class="input{% if errors.year_from %} input-error{% endif %}" id="year_from" name="year_from" inputmode="numeric" placeholder="From" value="{{ request.args.get('year_from', '') }}" {% if errors.year_from %}aria-invalid="true" aria-describedby="year_from-error"{% endif %}></div>
+            <div><label class="sr-only" for="year_to">To year</label>
+              <input class="input{% if errors.year_to %} input-error{% endif %}" id="year_to" name="year_to" inputmode="numeric" placeholder="To" value="{{ request.args.get('year_to', '') }}" {% if errors.year_to %}aria-invalid="true" aria-describedby="year_to-error"{% endif %}></div>
+          </div>
+          {{ filter_error("year_from") }}{{ filter_error("year_to") }}
+        </fieldset>
+        <fieldset class="field">
+          <legend class="label">Current bid ($)</legend>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="sr-only" for="price_min">Minimum price</label>
+              <input class="input{% if errors.price_min %} input-error{% endif %}" id="price_min" name="price_min" inputmode="decimal" placeholder="Min" value="{{ request.args.get('price_min', '') }}" {% if errors.price_min %}aria-invalid="true" aria-describedby="price_min-error"{% endif %}></div>
+            <div><label class="sr-only" for="price_max">Maximum price</label>
+              <input class="input{% if errors.price_max %} input-error{% endif %}" id="price_max" name="price_max" inputmode="decimal" placeholder="Max" value="{{ request.args.get('price_max', '') }}" {% if errors.price_max %}aria-invalid="true" aria-describedby="price_max-error"{% endif %}></div>
+          </div>
+          {{ filter_error("price_min") }}{{ filter_error("price_max") }}
+        </fieldset>
+        <div class="field">
+          <label class="label" for="mileage_max">Maximum mileage</label>
+          <input class="input{% if errors.mileage_max %} input-error{% endif %}" id="mileage_max" name="mileage_max" inputmode="numeric" placeholder="e.g. 80000" value="{{ request.args.get('mileage_max', '') }}" {% if errors.mileage_max %}aria-invalid="true" aria-describedby="mileage_max-error"{% endif %}>
+          {{ filter_error("mileage_max") }}
+        </div>
+        {% set sort_options = [] %}{% for key, pair in sorts.items() %}{% set _ = sort_options.append((key, pair[0])) %}{% endfor %}
+        {{ ui.select_field("sort", "Sort by", sort_options, selected=filters.sort, placeholder=None) }}
+        <div class="flex flex-wrap items-center gap-3">
+          <button class="btn-primary" type="submit">Show auctions</button>
+          {% if has_filters %}<a class="btn-link" href="{{ url_for('public.auction_list') }}">Clear filters</a>{% endif %}
+        </div>
+      </div>
+    </details>
+  </form>
+
+  <section aria-labelledby="results-title">
+    <h2 id="results-title" class="sr-only">Results</h2>
+    <p class="text-sm text-muted" role="status">{{ total }} {{ "auction" if total == 1 else "auctions" }}{% if has_filters %} match your filters{% else %} open now{% endif %}{% if pages > 1 %}, page {{ filters.page }} of {{ pages }}{% endif %}</p>
+    {% if rows %}
+    <ul class="mt-4 grid gap-5 sm:grid-cols-[repeat(2,minmax(0,1fr))] xl:grid-cols-[repeat(3,minmax(0,1fr))]">
+      {% for a in rows %}{{ cards.auction_card(a, priority=loop.first and filters.page == 1) }}{% endfor %}
+    </ul>
+    {% if pages > 1 %}
+    <nav aria-label="Pages" class="mt-6 flex items-center gap-3">
+      {% set args = request.args.to_dict() %}
+      {% if filters.page > 1 %}{% set _ = args.update({"page": filters.page - 1}) %}<a class="btn-secondary" href="{{ url_for('public.auction_list', **args) }}">Previous page</a>{% endif %}
+      {% if filters.page < pages %}{% set _ = args.update({"page": filters.page + 1}) %}<a class="btn-secondary" href="{{ url_for('public.auction_list', **args) }}">Next page</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="card mt-4">{{ ui.empty_state("No auctions match these filters." if has_filters else "No auctions are open for bidding right now.",
+                                             "Clear filters" if has_filters else None, url_for('public.auction_list')) }}</div>
+    {% endif %}
+
+    {% if upcoming %}
+    <h2 class="mt-12">Opening soon</h2>
+    <ul class="mt-4 grid gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
+      {% for a in upcoming %}
+      <li class="card flex items-center gap-4 overflow-hidden p-3">
+        {{ cards.photo(a, "aspect-video w-28 shrink-0 rounded-card object-cover") }}
+        <div class="min-w-0">
+          <h3 class="text-base"><a href="{{ url_for('public.auction_detail', auction_id=a.AuctionID) }}" class="no-underline hover:underline">{{ cards.vehicle_name(a) }}</a></h3>
+          <p class="text-sm text-muted">Opens {{ a.OpenDateTime | et }}</p>
+          <p class="text-sm text-ink-2">Starting bid <span class="num text-ink">{{ a.StartingPrice | money }}</span></p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/countdown.js') }}" defer></script>{% endblock %}

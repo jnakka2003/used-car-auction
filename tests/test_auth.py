@@ -124,7 +124,8 @@ def test_unknown_channel_is_online(client, conn):
 def test_customer_login_and_logout(client, conn):
     add_customer(conn)
     response = client.post("/login", data={"email": "Bidder@Example.test", "password": PASSWORD})
-    assert response.status_code == 302 and response.headers["Location"] == "/"
+    # Customers land on their first screen, the live auction list.
+    assert response.status_code == 302 and response.headers["Location"] == "/auctions"
     assert "Signed in as Jordan." in text(client.get("/"))
     response = client.post("/logout")
     assert response.status_code == 302
