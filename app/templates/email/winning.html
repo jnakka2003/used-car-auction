@@ -1,0 +1,6 @@
+<p>Hi {{ customer.FirstName }},</p>
+<p>{% if second_chance %}The winning bidder didn't complete the purchase of the <strong>{{ a.Vehicle }}</strong> (auction #{{ a.AuctionID }}), so we're offering it to you at your highest bid.{% else %}You won the <strong>{{ a.Vehicle }}</strong> (auction #{{ a.AuctionID }}).{% endif %}</p>
+<p>Final price: <strong>{{ a.FinalPrice | money }}</strong></p>
+<p>Please contact our sales team within {{ hours }} hours to finish the purchase: call {{ dealership_phone }}. Payment, financing and paperwork are handled in person at the dealership.</p>
+<p><a href="{{ site_url }}/auctions/{{ a.AuctionID }}">Auction page</a></p>
+<p>Used Car Auction</p>

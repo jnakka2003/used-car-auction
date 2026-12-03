@@ -1,0 +1,11 @@
+Hi {{ customer.FirstName }},
+
+{% if second_chance %}The winning bidder didn't complete the purchase of the {{ a.Vehicle }} (auction #{{ a.AuctionID }}), so we're offering it to you at your highest bid.{% else %}You won the {{ a.Vehicle }} (auction #{{ a.AuctionID }}).{% endif %}
+
+Final price: {{ a.FinalPrice | money }}
+
+Please contact our sales team within {{ hours }} hours to finish the purchase: call {{ dealership_phone }}. Payment, financing and paperwork are handled in person at the dealership.
+
+Auction page: {{ site_url }}/auctions/{{ a.AuctionID }}
+
+Used Car Auction

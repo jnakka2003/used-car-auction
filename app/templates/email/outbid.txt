@@ -1,0 +1,11 @@
+Hi {{ customer.FirstName }},
+
+Someone placed a higher bid on the {{ a.Vehicle }} (auction #{{ a.AuctionID }}).
+
+New high bid: {{ a.CurrentHighBid | money }}
+Your next bid must be at least: {{ min_next | money }}
+Time left: {{ time_left }} (closes {{ a.CloseDateTime | et }})
+
+Bid again: {{ site_url }}/auctions/{{ a.AuctionID }}
+
+Used Car Auction

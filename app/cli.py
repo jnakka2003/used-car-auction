@@ -105,7 +105,25 @@ def run_close_job_command():
     click.echo(f"{len(outcomes)} auction(s) closed.")
 
 
+@click.command("send-test-email")
+@click.argument("to", required=False)
+@with_appcontext
+def send_test_email_command(to):
+    """Send one test email (to EMAIL_REDIRECT_TO, or the address given)."""
+    from app.services.notifications import send_email
+
+    to = to or current_app.config.get("EMAIL_REDIRECT_TO")
+    if not to:
+        raise click.ClickException("Give an address, or set EMAIL_REDIRECT_TO in .env.")
+    backend = current_app.config.get("EMAIL_BACKEND")
+    ok = send_email(to, "Used Car Auction test email", "test")
+    click.echo(f"{'Sent' if ok else 'FAILED to send'} a test email with the {backend} backend.")
+    if not ok:
+        raise click.ClickException("See the EMAIL_FAILED line in the log above.")
+
+
 def init_app(app):
+    app.cli.add_command(send_test_email_command)
     app.cli.add_command(run_close_job_command)
     app.cli.add_command(init_db_command)
     app.cli.add_command(set_demo_passwords_command)

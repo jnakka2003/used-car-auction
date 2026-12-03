@@ -1,0 +1,7 @@
+<p>Hi {{ customer.FirstName }},</p>
+<p>Someone placed a higher bid on the <strong>{{ a.Vehicle }}</strong> (auction #{{ a.AuctionID }}).</p>
+<p>New high bid: <strong>{{ a.CurrentHighBid | money }}</strong><br>
+Your next bid must be at least: <strong>{{ min_next | money }}</strong><br>
+Time left: {{ time_left }} (closes {{ a.CloseDateTime | et }})</p>
+<p><a href="{{ site_url }}/auctions/{{ a.AuctionID }}">Bid again</a></p>
+<p>Used Car Auction</p>

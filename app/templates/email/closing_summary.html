@@ -1,0 +1,14 @@
+<p><strong>Closing summary{% if second_chance %} (second chance offer){% endif %}</strong></p>
+<p>Auction #{{ a.AuctionID }}: {{ a.Vehicle }}, VIN {{ a.VIN }}<br>
+Status: {{ a.AuctionStatus }}<br>
+Closed: {{ closed_at }}</p>
+{% if a.AuctionStatus == "Sold" and winner %}
+<p>Final price: <strong>{{ a.FinalPrice | money }}</strong></p>
+<p>{{ "Second chance buyer" if second_chance else "Winner" }}: {{ winner.FirstName }} {{ winner.LastName }}<br>
+Email: {{ winner.EmailAddress }}<br>
+Phone: {{ winner.PhoneNumber }}</p>
+<p>They have been asked to contact the sales team to finish the purchase.</p>
+{% elif outcome.top_bid %}<p>No bid met the reserve. Top bid: {{ outcome.top_bid.BidAmount | money }}.</p>
+{% else %}<p>No bids were placed.</p>{% endif %}
+<p><a href="{{ site_url }}/staff/auctions/{{ a.AuctionID }}/summary">Summary page</a></p>
+<p>Used Car Auction</p>

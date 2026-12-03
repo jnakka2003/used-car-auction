@@ -1,0 +1,5 @@
+This is a test email from the Used Car Auction System.
+
+If you can read this, email notices (outbid, winning, closing summary) will reach this inbox.
+
+{{ site_url }}

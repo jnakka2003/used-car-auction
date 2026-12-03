@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
 
 from app.db import query_one
 from app.auth import customer_required
-from app.services import bidding, closing, listings
+from app.services import bidding, closing, listings, notifications
 
 bp = Blueprint("public", __name__)
 
@@ -91,6 +91,8 @@ def place_bid(auction_id):
     if not result.accepted:
         # R5's message already names the minimum next bid (docs/02 1.3.2).
         return _render_detail(auction_id, bid_error=result["message"], bid_value=raw, status=409)
+    if result["previous_leader"]:
+        notifications.outbid(result["previous_leader"], auction_id)  # 4.4, after the commit
     session["price_flash"] = auction_id  # 7.5: the new price flashes once
     flash(result["message"], "success")
     return redirect(url_for("public.auction_detail", auction_id=auction_id))
