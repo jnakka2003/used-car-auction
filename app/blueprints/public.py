@@ -1,9 +1,14 @@
 """Public pages: homepage and health check. Listings arrive in step 7."""
 
-from flask import Blueprint, abort, current_app, jsonify, render_template, request
+import re
+from decimal import Decimal
+
+from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template,
+                   request, session, url_for)
 
 from app.db import query_one
-from app.services import listings
+from app.auth import customer_required
+from app.services import bidding, listings
 
 bp = Blueprint("public", __name__)
 
@@ -33,13 +38,58 @@ def auction_list():
                                            ("make", "model", "year_from", "year_to", "price_min", "price_max", "mileage_max")))
 
 
-@bp.get("/auctions/<int:auction_id>")
-def auction_detail(auction_id):
-    """3.4 Display Listing Details (UR-3)."""
+def _render_detail(auction_id, bid_error=None, bid_value=None, status=200):
     auction = listings.get_auction(auction_id)
     if not auction:
         abort(404)
-    return render_template("public/auction_detail.html", a=auction)
+    viewer = None
+    if g.user and g.user["kind"] == "customer":
+        viewer = bidding.standing(auction_id, g.user["id"])
+    flash_price = session.pop("price_flash", None) == auction_id
+    return render_template("public/auction_detail.html", a=auction, viewer=viewer, bid_error=bid_error,
+                           bid_value=bid_value, flash_price=flash_price), status
+
+
+@bp.get("/auctions/<int:auction_id>")
+def auction_detail(auction_id):
+    """3.4 Display Listing Details (UR-3) with the bid panel (UR-4, UR-5)."""
+    return _render_detail(auction_id)
+
+
+_AMOUNT = re.compile(r"^\d+(\.\d{1,2})?$")
+
+
+def parse_bid_amount(text):
+    """The bid form's money check (docs/04 5.4), before any rule runs.
+    Returns (Decimal, None) or (None, message)."""
+    cleaned = (text or "").strip().replace("$", "").replace(",", "")
+    if not cleaned:
+        return None, "Enter a bid amount."
+    if not _AMOUNT.match(cleaned):
+        if re.match(r"^-?\d*\.?\d+$", cleaned) and Decimal(cleaned) <= 0:
+            return None, "Enter an amount greater than $0."
+        return None, "Use dollars and cents only, like 12500 or 12500.00."
+    amount = Decimal(cleaned)
+    if amount <= 0:
+        return None, "Enter an amount greater than $0."
+    return amount, None
+
+
+@bp.post("/auctions/<int:auction_id>/bid")
+@customer_required
+def place_bid(auction_id):
+    """Online Bid -> Bid Status (4.1 to 4.3, UR-4)."""
+    raw = request.form.get("BidAmount", "")
+    amount, error = parse_bid_amount(raw)
+    if error:
+        return _render_detail(auction_id, bid_error=error, bid_value=raw, status=400)
+    result = bidding.place_bid(auction_id, g.user["id"], amount, source="Online")
+    if not result.accepted:
+        # R5's message already names the minimum next bid (docs/02 1.3.2).
+        return _render_detail(auction_id, bid_error=result["message"], bid_value=raw, status=409)
+    session["price_flash"] = auction_id  # 7.5: the new price flashes once
+    flash(result["message"], "success")
+    return redirect(url_for("public.auction_detail", auction_id=auction_id))
 
 
 @bp.get("/photo-credits")

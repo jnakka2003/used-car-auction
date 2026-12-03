@@ -45,6 +45,23 @@
     document.querySelectorAll("details[data-open-wide]").forEach(function (d) { d.open = true; });
   }
 
+  // Bid amount: once a rejected amount is corrected to a valid one (money
+  // format, at least the minimum next bid), clear the error at once
+  // (ui-ux-pro-max: clear errors after correction). The server still decides.
+  var bidInput = document.getElementById("BidAmount");
+  if (bidInput && bidInput.getAttribute("aria-invalid") === "true") {
+    bidInput.addEventListener("input", function () {
+      var text = bidInput.value.replace(/[$,\s]/g, "");
+      var min = parseFloat(bidInput.getAttribute("data-min"));
+      if (/^\d+(\.\d{1,2})?$/.test(text) && parseFloat(text) >= min) {
+        bidInput.removeAttribute("aria-invalid");
+        bidInput.classList.remove("input-error");
+        var error = document.getElementById("BidAmount-error");
+        if (error) error.hidden = true;
+      }
+    });
+  }
+
   // Stop double submits: disable the submit button and show its busy label.
   document.addEventListener("submit", function (event) {
     var form = event.target;

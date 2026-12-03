@@ -210,6 +210,34 @@
   .icon-btn:active { background: var(--color-rule); }
 }
 
+/* Bid panel motion (docs/04 section 7.5). */
+/* Outbid: the panel's edge turns red at once (no animation), with the red
+   "You've been outbid" badge as the text signal. */
+.bid-panel-outbid { box-shadow: inset 0 0 0 var(--rule-hair) var(--color-error); }
+.bid-panel-outbid::before { border-color: var(--color-error); }
+/* New high bid: a lime tint behind the figure fades out once (~700ms). */
+.price-figure { position: relative; display: inline-block; }
+.price-figure.flash-once::after {
+  content: ""; position: absolute; inset: -4px -8px; border-radius: var(--radius-card); pointer-events: none;
+  background: color-mix(in oklab, var(--color-accent) 24%, transparent);
+  animation: price-flash 700ms var(--ease-out) both;
+}
+@keyframes price-flash { from { opacity: 1; } to { opacity: 0; } }
+/* The outbid badge settles in once when it changes live (step 11). */
+.badge-settle { animation: badge-settle var(--dur-short) var(--ease-out) both; }
+@keyframes badge-settle { from { opacity: 0.4; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .price-figure.flash-once::after { animation: none; opacity: 0; }
+  .badge-settle { animation: none; }
+}
+
+/* Phones: a slim bid bar fixed to the bottom of the auction page. */
+.bid-bar {
+  position: fixed; inset: auto 0 0 0; z-index: var(--z-sticky);
+  background: var(--color-paper); border-top: var(--rule-hair) solid var(--color-rule-2);
+}
+@media (max-width: 1023px) { body:has(.bid-bar) main { padding-bottom: var(--space-3xl); } }
+
 /* Homepage hero entrance (docs/04 section 7.5): one reveal, transform and
    opacity only, ~420ms. A self-running CSS animation, so nothing waits on
    JavaScript; under reduced motion the hero is simply there. */
