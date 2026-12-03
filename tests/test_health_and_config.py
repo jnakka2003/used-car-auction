@@ -7,7 +7,9 @@ from app.config import parse_database_url
 def test_healthz_checks_the_database(client):
     response = client.get("/healthz")
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok", "database": "ok"}
+    body = response.get_json()
+    assert body["status"] == "ok" and body["database"] == "ok"
+    assert set(body["close_job"]) == {"running", "started_utc", "last_run_utc", "last_closed", "last_error"}
 
 
 def test_healthz_reports_unreachable_database():

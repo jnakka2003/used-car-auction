@@ -119,4 +119,6 @@ def health():
     except Exception:
         current_app.logger.exception("HEALTH_CHECK database unreachable")
         return jsonify(status="error", database="unreachable"), 503
-    return jsonify(status="ok", database="ok")
+    from app import scheduler
+
+    return jsonify(status="ok", database="ok", close_job=scheduler.state)

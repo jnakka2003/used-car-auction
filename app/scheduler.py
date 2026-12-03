@@ -12,9 +12,17 @@ import threading
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
+from datetime import datetime, timezone
+
 log = logging.getLogger("app.scheduler")
 _started = False
 _start_lock = threading.Lock()
+# Heartbeat shown on /healthz, so the job can be watched on Railway.
+state = {"running": False, "started_utc": None, "last_run_utc": None, "last_closed": None, "last_error": None}
+
+
+def _now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _job(app):
@@ -22,13 +30,17 @@ def _job(app):
     from app.services.closing import run_close_job
 
     with app.app_context():
-        conn = connect(app.config["DATABASE"])
+        conn = None
         try:
-            run_close_job(conn=conn)
-        except Exception:
+            conn = connect(app.config["DATABASE"])
+            outcomes = run_close_job(conn=conn)
+            state.update(last_run_utc=_now(), last_closed=len(outcomes), last_error=None)
+        except Exception as error:
+            state.update(last_run_utc=_now(), last_error=f"{type(error).__name__}: {error}"[:200])
             log.exception("CLOSE_JOB failed")
         finally:
-            conn.close()
+            if conn:
+                conn.close()
 
 
 def start(app):
@@ -41,6 +53,7 @@ def start(app):
                           max_instances=1, coalesce=True, misfire_grace_time=30)
         scheduler.start()
         _started = True
+        state.update(running=True, started_utc=_now())
         log.info("SCHEDULER started: closing job every 60 seconds")
         _job(app)  # catch up at once after a deploy or restart
 
