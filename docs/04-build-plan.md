@@ -1080,7 +1080,7 @@ Two things drive the order:
 
 **Every screen is checked before its commit** (added Dec 2, 2026, from step 4 on). A screen isn't done until all three checks pass, and the commit message says what they found and fixed:
 
-1. **UX guidelines (ui-ux-pro-max).** Run the skill's `--domain ux` search for each concern the screen has. Examples:
+1. **UX guidelines (ui-ux-pro-max).** *Full review only for the bid panel (steps 8 and 11) and the reports (step 14), per Joel on Dec 2, 2026. Other screens get a quick pass against the priority list.* Run the skill's `--domain ux` search for each concern the screen has. Examples:
    - forms: `"form validation error"`, `"accessible authentication"`, `"password input"`
    - tables: `"data table mobile responsive"`
    - live data: `"live badge count screen reader"`
@@ -1258,7 +1258,7 @@ gunicorn doesn't run on Windows. The Flask dev server is used locally, and gunic
 
 ## 14. Open questions
 
-Q-1 to Q-10 are settled (Dec 2, 2026): Joel decided Q-4 and accepted the proposed default for every other one. Q-11 is open until step 7a.
+All eleven are settled (Dec 2, 2026). Joel decided Q-4 and Q-11, and accepted the proposed default for every other question.
 
 | # | Question | Final answer |
 |---|---|---|
@@ -1272,4 +1272,4 @@ Q-1 to Q-10 are settled (Dec 2, 2026): Joel decided Q-4 and accepted the propose
 | Q-8 | Does the 48-hour second chance window need to be enforced automatically? | No. It's shown and emailed, and the manager acts (docs/02 says the manager makes another decision). |
 | Q-9 | Closing summary recipients | The staff member who created the auction plus all active Sales Managers |
 | Q-10 | Repo visibility differs from docs/01 §1.7 ("private") | Public (D-3); note the change in the Milestone 3 report |
-| Q-11 | *(New, for step 7a.)* Where do the "real car photos" for the hero and the vehicles come from? | **Open.** The default is to ask at step 7a. Either Joel supplies photos of the vehicles, or we use freely licensed photographs of the same make and model (for example from Wikimedia Commons). Those would be downloaded with permission, stored in `app/static/img/vehicles/`, never hot-linked, and credited in the footer. Hallmark never invents or stages a product photo |
+| Q-11 | Where do the "real car photos" for the hero and the vehicles come from? | **Decided (Dec 2, 2026):** freely licensed photographs of the same make and model from Wikimedia Commons. They're saved in `app/static/img/vehicles/` (never hot-linked), and each is credited in the footer with its author and license. Hallmark never invents or stages a product photo |

@@ -24,15 +24,29 @@ def _database_label():
 @click.command("init-db")
 @click.option("--seed", is_flag=True, help="Also load the demo data from db/seed.sql.")
 @click.option("--yes", is_flag=True, help="Don't ask for confirmation.")
+@click.option("--create", is_flag=True, help="Create the database first if it doesn't exist (decision D-8).")
 @with_appcontext
-def init_db_command(seed, yes):
+def init_db_command(seed, yes, create):
     """Drop and recreate every table from db/schema.sql."""
     label = _database_label()
     if not yes:
         click.confirm(
             f"This DELETES every table and row in {label}. Continue?", abort=True
         )
-    conn = db.connect(current_app.config["DATABASE"])
+    settings = current_app.config["DATABASE"]
+    if create:
+        name = settings["database"]
+        if not name.replace("_", "").isalnum():
+            raise click.ClickException(f"Refusing to create a database named {name!r}.")
+        server = db.connect(settings, database=False)
+        try:
+            with server.cursor() as cursor:
+                cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{name}` "
+                               "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+        finally:
+            server.close()
+        click.echo(f"Database {name} is ready.")
+    conn = db.connect(settings)
     try:
         count = db.run_sql_file(conn, "schema.sql")
         click.echo(f"Schema loaded into {label} ({count} statements).")

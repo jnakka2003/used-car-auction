@@ -17,6 +17,11 @@ def create_app(config_overrides=None):
     load_dotenv()  # reads .env locally; does nothing on Railway (no .env file)
 
     app = Flask(__name__)
+    # Railway terminates HTTPS at its proxy and forwards plain HTTP; trust one
+    # proxy hop so request.is_secure, redirects and secure cookies are right.
+    from werkzeug.middleware.proxy_fix import ProxyFix
+
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config.update(load_config())
     if config_overrides:
         app.config.update(config_overrides)
