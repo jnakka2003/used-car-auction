@@ -1,0 +1,45 @@
+"""Used Car Auction System: Flask application factory."""
+
+import logging
+
+from dotenv import load_dotenv
+from flask import Flask
+
+from app.config import load_config
+
+
+def create_app(config_overrides=None):
+    """Create and configure the Flask app.
+
+    config_overrides lets tests replace settings without touching the
+    environment.
+    """
+    load_dotenv()  # reads .env locally; does nothing on Railway (no .env file)
+
+    app = Flask(__name__)
+    app.config.update(load_config())
+    if config_overrides:
+        app.config.update(config_overrides)
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError(
+            "SECRET_KEY is not set. Copy .env.example to .env for local "
+            "development, or set it in the Railway service variables."
+        )
+
+    _configure_logging(app)
+
+    from app.blueprints.public import bp as public_bp
+
+    app.register_blueprint(public_bp)
+
+    return app
+
+
+def _configure_logging(app):
+    """Log to stdout so Railway captures it (docs/04 section 1, Logging)."""
+    if not logging.getLogger().handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+    app.logger.setLevel(logging.INFO)

@@ -1,0 +1,28 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+
+# Logs and database dumps
+*.log
+*.sql.gz
+dumps/
+
+# Tailwind standalone CLI binary (downloaded locally, not committed)
+tailwindcss*.exe
+tailwindcss-*
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
