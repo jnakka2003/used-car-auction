@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}System settings{% endblock %}
+
+{% set HELP = {
+  "DefaultBidIncrement": ("Default bid increment ($)", "Pre-filled on new listings. Existing auctions keep their own increment.", "decimal"),
+  "SecondChanceHours": ("Second chance hours", "How long a second chance customer has to confirm, shown on the offer email. Whole hours, 1 to 168.", "numeric"),
+} %}
+
+{% block content %}
+<h1>System settings</h1>
+<p class="mt-2 text-ink-2">Each change records who made it and when.</p>
+
+<div class="mt-8 grid gap-6 lg:grid-cols-2">
+  {% for s in rows %}
+  {% set label, help, mode = HELP.get(s.SettingName, (s.SettingName, "", "text")) %}
+  {% set err = errors.get(s.SettingName, {}) %}
+  {% set val = values.get(s.SettingName, {}) %}
+  <form method="post" action="{{ url_for('admin.setting_update', name=s.SettingName) }}" class="ticks p-5" novalidate aria-labelledby="h-{{ s.SettingName }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 id="h-{{ s.SettingName }}" class="text-xl">{{ s.SettingName }}</h2>
+    <p class="mt-1 text-sm text-muted">Last changed {{ s.UpdatedAt | et }} by {{ s.FirstName }} {{ s.LastName }}</p>
+    <div class="mt-4">
+    <div class="field">
+      <label class="label" for="{{ s.SettingName }}-value">{{ label }}</label>
+      <p class="help-text" id="{{ s.SettingName }}-help">{{ help }}</p>
+      <input class="input num{% if err.SettingValue %} input-error{% endif %}" id="{{ s.SettingName }}-value" name="SettingValue" inputmode="{{ mode }}"
+             value="{{ val.SettingValue if val else s.SettingValue }}" required
+             aria-describedby="{{ s.SettingName }}-help{% if err.SettingValue %} {{ s.SettingName }}-error{% endif %}" {% if err.SettingValue %}aria-invalid="true"{% endif %}>
+      {% if err.SettingValue %}<p class="field-error" id="{{ s.SettingName }}-error" role="alert">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ err.SettingValue }}</span></p>{% endif %}
+    </div>
+    <div class="field">
+      <label class="label" for="{{ s.SettingName }}-desc">Description <span class="label-optional">(optional)</span></label>
+      <input class="input{% if err.SettingDescription %} input-error{% endif %}" id="{{ s.SettingName }}-desc" name="SettingDescription" maxlength="300"
+             value="{{ val.SettingDescription if val else (s.SettingDescription or '') }}" {% if err.SettingDescription %}aria-invalid="true" aria-describedby="{{ s.SettingName }}-desc-error"{% endif %}>
+      {% if err.SettingDescription %}<p class="field-error" id="{{ s.SettingName }}-desc-error">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ err.SettingDescription }}</span></p>{% endif %}
+    </div>
+    </div>
+    <button class="btn-primary" type="submit" data-busy-label="Saving…">Save {{ s.SettingName }}</button>
+  </form>
+  {% endfor %}
+</div>
+
+<section class="mt-10 max-w-2xl border-t border-rule pt-6" aria-labelledby="close-title">
+  <h2 id="close-title">Close expired auctions now</h2>
+  <p class="mt-2 text-ink-2">The closing job runs every minute on its own. If it was interrupted (for example during a redeploy), run it now. It only closes auctions whose closing time has passed, and each auction closes once.</p>
+  <form method="post" action="{{ url_for('admin.run_close_job') }}" class="mt-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn-secondary" type="submit" data-busy-label="Running…">Close expired auctions now</button>
+  </form>
+</section>
+{% endblock %}

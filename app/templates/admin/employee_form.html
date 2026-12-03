@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% set title = ("Edit employee #" ~ existing.EmployeeID) if existing else "Add an employee" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumbs %}{{ ui.breadcrumbs([("Staff accounts", url_for("admin.employee_list")), (title, None)]) }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl">
+  <h1>{{ title }}</h1>
+  <p class="mt-3 text-ink-2">{% if existing %}Change the role or contact details, deactivate the account, or set a new password.{% else %}The employee signs in at the staff login with this work email and the initial password. Give them the password in person.{% endif %}</p>
+
+  <form method="post" class="ticks mt-8 p-5 sm:p-7" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ ui.error_summary(errors) }}
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {{ ui.field("FirstName", "First name", form.FirstName, error=errors.FirstName, required=True, attrs={"autocomplete": "off"}) }}
+      {{ ui.field("LastName", "Last name", form.LastName, error=errors.LastName, required=True, attrs={"autocomplete": "off"}) }}
+    </div>
+    {{ ui.field("WorkEmail", "Work email", form.WorkEmail, type="email", error=errors.WorkEmail, required=True, attrs={"autocomplete": "off"}) }}
+    {{ ui.field("WorkPhone", "Work phone", form.WorkPhone, type="tel", error=errors.WorkPhone, optional=True, attrs={"inputmode": "tel"}) }}
+    <div class="field">
+      <label class="label" for="RoleCode">Role</label>
+      <p class="help-text" id="RoleCode-help">Sales staff list vehicles and enter walk-in bids. Sales managers also approve vehicles, run reports and handle second chance offers. Administrators manage accounts and settings.</p>
+      <select class="input{% if errors.RoleCode %} input-error{% endif %}" id="RoleCode" name="RoleCode" required
+              aria-describedby="RoleCode-help{% if errors.RoleCode %} RoleCode-error{% endif %}" {% if errors.RoleCode %}aria-invalid="true"{% endif %}>
+        <option value="">Choose a role</option>
+        {% for role in roles %}<option value="{{ role }}" {% if form.RoleCode == role %}selected{% endif %}>{{ role }}</option>{% endfor %}
+      </select>
+      {% if errors.RoleCode %}<p class="field-error" id="RoleCode-error">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ errors.RoleCode }}</span></p>{% endif %}
+    </div>
+    {{ ui.field("Password", "Initial password" if not existing else "New password", "", type="password", error=errors.Password,
+                required=not existing, optional=existing is not none, help="At least 10 characters." ~ (" Leave blank to keep the current password." if existing else ""),
+                attrs={"autocomplete": "new-password"}) }}
+    {% if existing %}
+    {{ ui.checkbox("IsActive", "Account is active (can sign in)", checked=form.IsActive, error=errors.IsActive) }}
+    {% if is_self %}<p class="-mt-4 mb-6 text-sm text-muted">This is your own account: you can't deactivate it or remove your administrator role.</p>{% endif %}
+    {% endif %}
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn-primary" type="submit" data-busy-label="Saving…">{{ "Save changes" if existing else "Create account" }}</button>
+      <a class="btn-link" href="{{ url_for('admin.employee_list') }}">Back to staff accounts</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

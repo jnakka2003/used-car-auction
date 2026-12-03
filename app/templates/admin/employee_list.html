@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Staff accounts{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1>Staff accounts</h1>
+    <p class="mt-2 text-ink-2">Sales staff, sales managers and administrators. Deactivate an account instead of deleting it, so its history stays.</p>
+  </div>
+  <a class="btn-primary" href="{{ url_for('admin.employee_new') }}">Add an employee</a>
+</div>
+
+<div class="table-wrap mt-6">
+  <table class="table table-stack">
+    <caption>{{ rows | length }} employee accounts, active first</caption>
+    <thead><tr><th scope="col">Employee</th><th scope="col">Name</th><th scope="col">Work email</th><th scope="col">Role</th>
+      <th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="Employee" class="num">#{{ r.EmployeeID }}</td>
+        <td data-label="Name">{{ r.FirstName }} {{ r.LastName }}{% if r.EmployeeID == g.user.id %} <span class="text-sm text-muted">(you)</span>{% endif %}</td>
+        <td data-label="Work email" class="break-all">{{ r.WorkEmail }}</td>
+        <td data-label="Role">{{ r.RoleCode }}</td>
+        <td data-label="Status">{% if r.IsActive %}{{ ui.badge("Sold", "Active") }}{% else %}{{ ui.badge("Declined", "Inactive") }}{% endif %}</td>
+        <td data-label="Actions"><a href="{{ url_for('admin.employee_edit', employee_id=r.EmployeeID) }}">Edit<span class="sr-only"> {{ r.FirstName }} {{ r.LastName }}</span></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
