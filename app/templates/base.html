@@ -1,4 +1,20 @@
 {% import "partials/ui.html" as ui %}
+{#- Account links: signed out, a log-in link and "Create account"; signed in,
+    the account's first name and a sign-out button (a POST form with CSRF). -#}
+{% macro account_items() %}
+  {% if g.user %}
+  <li class="flex min-h-[44px] items-center px-3 text-sm text-muted">{{ g.user.FirstName }}{% if g.user.kind == "employee" %}, {{ g.user.role }}{% endif %}</li>
+  <li>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="nav-link w-full cursor-pointer border-0 bg-transparent">Log out</button>
+    </form>
+  </li>
+  {% else %}
+  <li><a class="nav-link" href="{{ url_for('auth.customer_login') }}" {% if request.endpoint == 'auth.customer_login' %}aria-current="page"{% endif %}>Log in</a></li>
+  <li><a class="nav-link" href="{{ url_for('auth.register') }}" {% if request.endpoint == 'auth.register' %}aria-current="page"{% endif %}>Create account</a></li>
+  {% endif %}
+{% endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -28,12 +44,12 @@
           {% for label, endpoint, current in items %}
           <li><a class="nav-link" href="{{ url_for(endpoint) }}" {% if current %}aria-current="page"{% endif %}>{{ label }}</a></li>
           {% endfor %}
-          {% block nav_account %}{% endblock %}
+          {% if items %}<li class="mx-2 h-6 w-px bg-rule-2" aria-hidden="true"></li>{% endif %}
+          {{ account_items() }}
         </ul>
       </nav>
 
       {# Mobile navigation: <details> works without JavaScript #}
-      {% if items %}
       <details class="group md:hidden">
         <summary class="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-pill px-3 text-ink hover:bg-paper-3 active:bg-rule [&::-webkit-details-marker]:hidden">
           <span class="group-open:hidden">{{ ui.icon("bars-3", "h-6 w-6") }}</span>
@@ -45,10 +61,11 @@
             {% for label, endpoint, current in items %}
             <li><a class="nav-link" href="{{ url_for(endpoint) }}" {% if current %}aria-current="page"{% endif %}>{{ label }}</a></li>
             {% endfor %}
+            {% if items %}<li class="my-1 h-px bg-rule" aria-hidden="true"></li>{% endif %}
+            {{ account_items() }}
           </ul>
         </nav>
       </details>
-      {% endif %}
     </div>
   </header>
 
@@ -69,7 +86,7 @@
   <footer class="border-t border-rule bg-paper">
     <div class="container-page flex flex-col gap-2 py-6 text-sm text-muted sm:flex-row sm:justify-between">
       <p>{{ site_name }}. Times shown in Eastern Time (ET).</p>
-      <p>MIST 4020 course project</p>
+      <p>MIST 4020 course project{% if not g.user %}. Dealership staff: <a href="{{ url_for('auth.staff_login') }}">staff sign in</a>{% endif %}</p>
     </div>
   </footer>
 

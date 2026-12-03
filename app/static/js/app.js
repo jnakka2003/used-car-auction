@@ -17,6 +17,28 @@
   var summary = document.getElementById("error-summary");
   if (summary) summary.focus();
 
+  // Show/hide password toggles (ui-ux-pro-max: password visibility). The
+  // button ships hidden and only appears when this script runs.
+  document.querySelectorAll("[data-password-toggle]").forEach(function (button) {
+    var input = document.getElementById(button.getAttribute("data-password-toggle"));
+    if (!input) return;
+    button.hidden = false;
+    var label = button.firstChild;
+    button.addEventListener("click", function () {
+      var showing = input.type === "text";
+      input.type = showing ? "password" : "text";
+      button.setAttribute("aria-pressed", String(!showing));
+      label.nodeValue = showing ? "Show" : "Hide";
+    });
+  });
+  // Never submit a password in a visible field state left over from the toggle.
+  document.addEventListener("submit", function (event) {
+    event.target.querySelectorAll("[data-password-toggle]").forEach(function (button) {
+      var input = document.getElementById(button.getAttribute("data-password-toggle"));
+      if (input) input.type = "password";
+    });
+  });
+
   // Stop double submits: disable the submit button and show its busy label.
   document.addEventListener("submit", function (event) {
     var form = event.target;

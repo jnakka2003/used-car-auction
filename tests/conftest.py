@@ -68,9 +68,15 @@ def conn(db_settings):
 
 @pytest.fixture
 def app(db_settings):
-    return create_app(
-        {"TESTING": True, "SECRET_KEY": "test-secret", "DATABASE": db_settings}
-    )
+    from app import auth
+
+    auth.reset_throttle()
+    # The test client posts forms over plain HTTP without CSRF tokens;
+    # test_auth.py turns CSRF back on to prove a missing token is rejected.
+    return create_app({
+        "TESTING": True, "SECRET_KEY": "test-secret", "DATABASE": db_settings,
+        "WTF_CSRF_ENABLED": False, "SESSION_COOKIE_SECURE": False,
+    })
 
 
 @pytest.fixture

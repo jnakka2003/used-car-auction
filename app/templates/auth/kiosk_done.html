@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}You're registered{% endblock %}
+
+{% block content %}
+<div class="ticks mx-auto max-w-xl p-6 sm:p-8" role="status">
+  <h1>You're registered, {{ confirmation.FirstName }}.</h1>
+  <p class="mt-4 text-ink-2">Your customer number is <span class="num text-ink">#{{ confirmation.CustomerID }}</span>, registered to {{ confirmation.EmailAddress }}.</p>
+  <p class="mt-3 text-ink-2">Please let a salesperson know you've registered. They can place bids for you at the desk, or you can bid on your own phone after logging in.</p>
+  <p class="mt-7"><a class="btn-secondary" href="{{ url_for('auth.register', channel='kiosk') }}">Register someone else</a></p>
+</div>
+{% endblock %}

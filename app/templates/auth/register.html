@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% set kiosk = channel == "kiosk" %}
+{% block title %}{{ "Register at the kiosk" if kiosk else "Create a bidder account" }}{% endblock %}
+{% block description %}Create a bidder account to place bids on the dealership's online used car auctions.{% endblock %}
+
+{% block breadcrumbs %}{% if not kiosk %}{{ ui.breadcrumbs([("Home", url_for("public.home")), ("Create an account", None)]) }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="max-w-xl">
+    <h1>{{ "Register at the kiosk" if kiosk else "Create a bidder account" }}</h1>
+    <p class="mt-3 text-ink-2">
+      {% if kiosk %}Fill this in, then let a salesperson know. They can place bids for you at the desk.
+      {% else %}It takes about a minute. You'll use your email and password to bid.{% endif %}
+    </p>
+
+    <form method="post" action="{{ url_for('auth.register', channel='kiosk') if kiosk else url_for('auth.register') }}"
+          class="ticks mt-8 p-5 sm:p-7" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="channel" value="{{ channel }}">
+      {{ ui.error_summary(errors) }}
+
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        {{ ui.field("FirstName", "First name", form.FirstName, error=errors.FirstName, required=True,
+                    attrs={"autocomplete": "given-name", "maxlength": "50"}) }}
+        {{ ui.field("LastName", "Last name", form.LastName, error=errors.LastName, required=True,
+                    attrs={"autocomplete": "family-name", "maxlength": "50"}) }}
+      </div>
+      {{ ui.field("EmailAddress", "Email address", form.EmailAddress, type="email", error=errors.EmailAddress,
+                  required=True, help="You'll sign in with it, and we send outbid and winning notices here.",
+                  attrs={"autocomplete": "email", "maxlength": "254", "spellcheck": "false"}) }}
+      {{ ui.field("PhoneNumber", "Phone number", form.PhoneNumber, type="tel", error=errors.PhoneNumber,
+                  required=True, help="10 to 15 digits. Our sales team calls this number if you win.",
+                  attrs={"autocomplete": "tel", "inputmode": "tel"}) }}
+      {{ ui.field("Password", "Password", "", type="password", error=errors.Password, required=True,
+                  help="At least 10 characters.", attrs={"autocomplete": "new-password", "minlength": "10"}) }}
+      {{ ui.field("ConfirmPassword", "Confirm password", "", type="password", error=errors.ConfirmPassword,
+                  required=True, attrs={"autocomplete": "new-password"}) }}
+
+      <div class="field">
+        <details class="mb-3 rounded-card border border-rule bg-paper-2 px-4 py-3">
+          <summary class="cursor-pointer text-ink">Read the bidder terms</summary>
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">
+            <li>A bid is an offer to buy the vehicle at that price. Accepted bids can't be withdrawn.</li>
+            <li>Bids are checked against our server clock. A bid that arrives after closing time isn't accepted.</li>
+            <li>The highest valid bid wins if it meets the vehicle's reserve price.</li>
+            <li>If you win, contact our sales team within 48 hours to finish the purchase. Payment, financing and paperwork happen at the dealership.</li>
+          </ul>
+        </details>
+        <label class="flex cursor-pointer items-start gap-3" for="AcceptTerms">
+          <input class="checkbox" type="checkbox" id="AcceptTerms" name="AcceptTerms" value="1"
+                 {% if request.form.get("AcceptTerms") %}checked{% endif %}
+                 {% if errors.AcceptTerms %}aria-invalid="true" aria-describedby="AcceptTerms-error"{% endif %}>
+          <span class="text-ink">I accept the bidder terms</span>
+        </label>
+        {% if errors.AcceptTerms %}<p class="field-error" id="AcceptTerms-error">{{ ui.icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ errors.AcceptTerms }}</span></p>{% endif %}
+      </div>
+
+      <button class="btn-primary w-full sm:w-auto" type="submit" data-busy-label="Creating account…">Create account</button>
+    </form>
+
+    {% if not kiosk %}
+    <p class="mt-6 text-ink-2">Already registered? <a href="{{ url_for('auth.customer_login') }}">Log in</a></p>
+    {% endif %}
+  </div>
+
+  <aside class="hidden lg:block" aria-label="What happens next">
+    <div class="border-t border-rule-2 pt-4">
+      <h2 class="text-lg">What happens next</h2>
+      <ol class="mt-3 space-y-3 text-sm text-ink-2">
+        <li><span class="num text-ink">1</span>&ensp;Browse the auctions that are open now.</li>
+        <li><span class="num text-ink">2</span>&ensp;Bid at least the minimum next bid shown on each car.</li>
+        <li><span class="num text-ink">3</span>&ensp;We email you if you're outbid, and when you win.</li>
+      </ol>
+    </div>
+  </aside>
+</div>
+{% endblock %}

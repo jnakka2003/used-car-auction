@@ -188,6 +188,18 @@
   .card-link:hover { border-color: var(--color-muted); }
   .card-link:active { border-color: var(--color-ink-2); }
 
+  /* Show/hide password: a text button inside the field's right edge, 44px tall. */
+  .reveal-btn {
+    position: absolute; top: 0; right: 0; min-height: 44px; padding: 0 var(--space-sm);
+    border: 0; border-radius: var(--radius-card); background: transparent;
+    color: var(--color-ink-2); font: var(--weight-ui) var(--text-sm)/1 var(--font-body); cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--color-muted); text-underline-offset: 0.2em;
+    transition: color var(--dur-micro) var(--ease-out);
+  }
+  .reveal-btn:hover { color: var(--color-ink); text-decoration-color: var(--color-ink); }
+  .reveal-btn:active { color: var(--color-ink-2); }
+  .reveal-btn:focus-visible { outline-offset: -2px; }
+
   /* Icon-only controls (dismiss): 44px target. */
   .icon-btn {
     display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: calc(var(--space-xs) * -1);

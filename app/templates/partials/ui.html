@@ -66,12 +66,18 @@
 <div class="field">
   <label class="label" for="{{ name }}">{{ label }}{% if optional %} <span class="label-optional">(optional)</span>{% endif %}</label>
   {% if help %}<p class="help-text" id="{{ name }}-help">{{ help }}</p>{% endif %}
-  <input class="input{% if error %} input-error{% endif %}" type="{{ type }}" id="{{ name }}" name="{{ name }}"
+  {% if type == "password" %}<div class="relative">{% endif %}
+  <input class="input{% if error %} input-error{% endif %}{% if type == 'password' %} pr-20{% endif %}" type="{{ type }}" id="{{ name }}" name="{{ name }}"
          value="{{ value if value is not none else '' }}"
          {% if required %}required{% endif %}
          {% if error %}aria-invalid="true"{% endif %}
          {% if describedby %}aria-describedby="{{ describedby | join(' ') }}"{% endif %}
          {% for key, val in attrs.items() %} {{ key }}="{{ val }}"{% endfor %}>
+  {% if type == "password" %}
+    {#- Show/hide toggle: hidden until app.js runs, so the field works without JavaScript. -#}
+    <button type="button" class="reveal-btn" data-password-toggle="{{ name }}" aria-controls="{{ name }}" aria-pressed="false" hidden>Show<span class="sr-only"> password</span></button>
+  </div>
+  {% endif %}
   {% if error %}<p class="field-error" id="{{ name }}-error">{{ icon("exclamation-circle", "mt-0.5 h-4 w-4") }}<span>{{ error }}</span></p>{% endif %}
 </div>
 {%- endmacro %}
